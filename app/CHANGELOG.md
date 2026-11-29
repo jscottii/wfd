@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.26.2 — Nov 29, 2026
+- Fixed: the app could get stuck on "Loading…" and the Plan page wouldn't open (a setting was read before it was ready).
+
 ## 1.26.1 — Nov 29, 2026
 - Going back works: the phone's back gesture and the browser's back button now return to the page you were on (for example from Recipes back to Plan). Recipes also shows a "← Back to Plan" button when you opened it from another page.
 

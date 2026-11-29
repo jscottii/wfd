@@ -21,6 +21,8 @@
   let finding = $state(false);
   import { trip, planTrip, chosen as tripPlan } from '../lib/trip.svelte.js';
   let { go } = $props();
+  // how many times one recipe may show up in a week (a setting; defined first because the week is laid out right away)
+  const repeatN = () => Number(app.settings.repeat) || 2;
   let focusWeek = $state('');   // a future week opened from the calendar
 
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -129,7 +131,6 @@
   function setHousehold(v) { const nv = Math.max(1, Number(v) || 1); days.forEach((d) => { if (Number(d.people) === Number(household)) d.people = nv; }); household = nv; }
   // how to choose this week's recipes
   let how = $state(''), usePantry = $state(null), mixInfo = $state(null);
-  const repeatN = () => Number(app.settings.repeat) || 2;
   let needN = $derived(recipesNeeded(shape, repeatN()));
   // Pick for me: cuisines for this week (starts from your favorites), then a mix from saved recipes —
   // and if those run short, new recipes in those cuisines are found and saved
