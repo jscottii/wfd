@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.26.1 — Nov 29, 2026
+- Going back works: the phone's back gesture and the browser's back button now return to the page you were on (for example from Recipes back to Plan). Recipes also shows a "← Back to Plan" button when you opened it from another page.
+
 ## 1.26.0 — Nov 29, 2026
 - **Hand out cook-day tasks:** in the detailed (big group) prep view, a new *Who's helping* card lists everyone in your household plus helpers you add by name (no account needed). Give a whole recipe to someone with the 👤 menu on the recipe, or hand out single tasks with the 👤 menu next to each one. Tap a name to see only that person's tasks, or *Split the recipes evenly* to share them out. Everyone in the household sees the same assignments, kept separately for each list.
 - **Shopping list mode is now per person:** each person picks *Meal planning & prep* or *Just a shopping list* for themselves.

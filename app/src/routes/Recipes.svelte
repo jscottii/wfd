@@ -125,7 +125,7 @@
     </div>
     <div class="row"><button onclick={trySave} disabled={busy}>{#if busy}<span class="spinner"></span>{/if} Save recipe</button><button class="ghost" onclick={() => (editing = null)}>Cancel</button></div>
   {:else}
-    <div class="spread"><h1>Recipes</h1></div>
+    <div class="spread"><h1>Recipes</h1>{#if ui.from && ui.from !== 'recipes'}<button class="ghost" onclick={() => go(ui.from)}>← Back to {({ plan: 'Plan', prep: 'Prep', trip: 'Shop', pantry: 'Pantry', more: 'More' })[ui.from] || 'where you were'}</button>{/if}</div>
     <div class="seg" style="margin:0 0 10px">
       <button class:on={view === 'mine'} onclick={() => setView('mine')}>📖 My recipes ({app.recipes.length})</button>
       <button class:on={view === 'find'} onclick={() => setView('find')}>🔎 Find new</button>

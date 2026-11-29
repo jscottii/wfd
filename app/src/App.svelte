@@ -53,8 +53,13 @@
   const PAGES = ['plan', 'trip', 'prep', 'pantry', 'more', 'recipes', 'prices', 'admin'];
   let page = $state(PAGES.includes((location.hash || '').slice(1)) ? location.hash.slice(1) : 'plan');
   $effect(() => { if (app.ready && listOnly() && MEAL_PAGES.includes(page)) go('trip'); });
-  function go(p) { if (listOnly() && MEAL_PAGES.includes(p)) p = 'trip'; page = p; history.replaceState(null, '', '#' + p); window.scrollTo(0, 0); }
-  $effect(() => { const f = () => { const h = location.hash.slice(1); if (PAGES.includes(h)) page = h; else if (h === 'receipt') ui.receipt = true; }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); });
+  // each page change is a history step, so the phone's back gesture (and the browser's back button) returns to the page before
+  function go(p) {
+    if (listOnly() && MEAL_PAGES.includes(p)) p = 'trip';
+    if (p !== page) { ui.from = page; history.pushState(null, '', '#' + p); } else history.replaceState(null, '', '#' + p);
+    page = p; window.scrollTo(0, 0);
+  }
+  $effect(() => { const f = () => { const h = location.hash.slice(1); if (PAGES.includes(h)) page = h; else if (h === 'receipt') ui.receipt = true; }; addEventListener('hashchange', f); addEventListener('popstate', f); return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f); }; });
   start();
 </script>
 
