@@ -30,7 +30,8 @@ const SHELF = /spice|seasoning|sauce|paste|oil|vinegar|flour|sugar|starch|salt|h
 export function need() { return needFor(app.recipes, app.plan); }
 /** What a plan needs from the store, in packages: same rules for the real list and for a plan you're still building. */
 function needFor(recipes, plan) {
-  const n = neededUnits(recipes, plan);
+  // shopping-list mode: only what you added yourself, no meals
+  const n = listOnly() ? {} : neededUnits(recipes, plan);
   for (const id of Object.keys(n)) {
     const it = itemById(id); if (!it || n[id] <= 1) continue;
     const est = estimateFor(it.name);
@@ -129,6 +130,8 @@ export async function continueAsGuest() {
   if (error) throw new Error(/anonymous/i.test(error.message) ? 'Guest mode is turned off right now. Please create an account.' : error.message);
 }
 export const isGuest = () => !!app.user?.is_anonymous;
+/** 'list' = just a shared shopping list (no meal planning, prep or recipes); anything else = the full app. */
+export const listOnly = () => app.settings?.appMode === 'list';
 /** Things about you (not the household): your first name, whether you've done the welcome questions. */
 export const me = () => app.user?.user_metadata || {};
 export const myName = () => String(me().first_name || '').trim();

@@ -6,7 +6,7 @@
   let scanning = $state(false);
   import { ui } from '../lib/ui.svelte.js';
   $effect(() => { const a = ui.act; if (a === 'pantry') { ui.act = ''; adding = true; setTimeout(() => document.querySelector('.addform textarea')?.focus(), 60); } else if (a === 'scan') { ui.act = ''; scanning = true; } });
-  import { app, addPantry, updatePantry, removePantry, toast, isGuest } from '../lib/db.svelte.js';
+  import { app, addPantry, updatePantry, removePantry, toast, isGuest, listOnly } from '../lib/db.svelte.js';
   import { parseAdd, daysLeft, covers, placeFor, useByFor } from '../lib/pantry.js';
   import { suggest, learn, loadIngredients } from '../lib/fuzzy.js';
   learn(app.items.map((i) => i.name)); loadIngredients();
@@ -59,14 +59,14 @@
 
 <div class="page wide">
   <Hello page="pantry" />
-  <div class="spread"><h1>Pantry</h1><button class="quiet" onclick={() => go('plan')}>Plan from it →</button></div>
+  <div class="spread"><h1>Pantry</h1>{#if !listOnly()}<button class="quiet" onclick={() => go('plan')}>Plan from it →</button>{/if}</div>
   {#if isGuest()}<GuestNote text="The pantry is for accounts. You can look around, but you'll need an account to add or change things." />{/if}
   <fieldset class="locked" disabled={isGuest()}>
   {#if err}<div class="err">⚠️ {err}</div>{/if}
   {#if soon.length}
     <div class="soonline">
       <span>⏳ <b>{soon.length} item{soon.length === 1 ? '' : 's'}</b> expiring soon</span>
-      <span class="row" style="gap:4px"><button class="quiet" onclick={() => (showSoon = !showSoon)}>{showSoon ? 'Hide' : 'Update'}</button><button class="quiet" onclick={() => go('plan')}>Use in this week's plan →</button></span>
+      <span class="row" style="gap:4px"><button class="quiet" onclick={() => (showSoon = !showSoon)}>{showSoon ? 'Hide' : 'Update'}</button>{#if !listOnly()}<button class="quiet" onclick={() => go('plan')}>Use in this week's plan →</button>{/if}</span>
     </div>
     {#if showSoon}
       <div class="card" style="margin-top:6px">

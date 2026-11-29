@@ -44,10 +44,16 @@
   let showOnboard = $state(false), onboardDismissed = $state(false);
   $effect(() => { if (app.ready && app.household && app.session && !isGuest() && (!app.settings.onboarded || !app.settings.homeSet || needsName(app, currentHousehold())) && !onboardDismissed && !app.pendingJoin && !showWelcome) showOnboard = true; });
 
-  const TABS = [['plan', '📅', 'Plan'], ['trip', '🛒', 'Shop'], ['prep', '🔪', 'Prep'], ['pantry', '🥫', 'Pantry'], ['recipes', '📖', 'Recipes'], ['more', '☰', 'More']];
+  import { listOnly } from './lib/db.svelte.js';
+  const ALL_TABS = [['plan', '📅', 'Plan'], ['trip', '🛒', 'Shop'], ['prep', '🔪', 'Prep'], ['pantry', '🥫', 'Pantry'], ['recipes', '📖', 'Recipes'], ['more', '☰', 'More']];
+  // shopping-list mode: just the list, prices, pantry and settings
+  const LIST_TABS = [['trip', '🛒', 'List'], ['prices', '🏷️', 'Prices'], ['pantry', '🥫', 'Pantry'], ['more', '☰', 'More']];
+  const MEAL_PAGES = ['plan', 'prep', 'recipes'];
+  let TABS = $derived(listOnly() ? LIST_TABS : ALL_TABS);
   const PAGES = ['plan', 'trip', 'prep', 'pantry', 'more', 'recipes', 'prices', 'admin'];
   let page = $state(PAGES.includes((location.hash || '').slice(1)) ? location.hash.slice(1) : 'plan');
-  function go(p) { page = p; history.replaceState(null, '', '#' + p); window.scrollTo(0, 0); }
+  $effect(() => { if (app.ready && listOnly() && MEAL_PAGES.includes(page)) go('trip'); });
+  function go(p) { if (listOnly() && MEAL_PAGES.includes(p)) p = 'trip'; page = p; history.replaceState(null, '', '#' + p); window.scrollTo(0, 0); }
   $effect(() => { const f = () => { const h = location.hash.slice(1); if (PAGES.includes(h)) page = h; else if (h === 'receipt') ui.receipt = true; }; addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); });
   start();
 </script>
@@ -124,7 +130,7 @@
   {#if hhOpen}<HouseholdPicker {go} onclose={() => (hhOpen = false)} />{/if}
   <nav class="tabs">
     <div class="brand"><img src="icon.svg" alt="" width="26" height="26" style="vertical-align:-7px;margin-right:8px;border-radius:6px" />WFD Meals{#if app.households.length}<button class="hh" onclick={() => (hhOpen = true)} aria-label="Switch or add a household">🏠 {currentHousehold()?.name} ▾</button>{/if}</div>
-    {#each TABS as [k, ic, label], ti}{#if ti === 3}<span class="fab-gap" aria-hidden="true"></span>{/if}<button class:on={page === k} class:dim={k === 'pantry' && isGuest()} onclick={() => go(k)}><span class="ic">{ic}</span>{label}</button>{/each}
+    {#each TABS as [k, ic, label], ti}{#if ti === Math.ceil(TABS.length / 2)}<span class="fab-gap" aria-hidden="true"></span>{/if}<button class:on={page === k} class:dim={k === 'pantry' && isGuest()} onclick={() => go(k)}><span class="ic">{ic}</span>{label}</button>{/each}
   </nav>
 {/if}
 {#if app.pendingJoin}

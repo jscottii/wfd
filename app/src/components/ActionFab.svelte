@@ -1,6 +1,6 @@
 <script>
   // The round WFD button in the middle of the bottom bar. Tap it for the things you can add from this page.
-  import { app, addExtras, toast, isGuest } from '../lib/db.svelte.js';
+  import { app, addExtras, toast, isGuest, listOnly } from '../lib/db.svelte.js';
   import { ui } from '../lib/ui.svelte.js';
   import { trip } from '../lib/trip.svelte.js';
   let { page, go } = $props();
@@ -31,7 +31,8 @@
     more: ['list', 'pantry', 'recipe'],
     prices: ['list'],
   };
-  let items = $derived((BY_PAGE[page] || ['list']).map((k) => A[k]).filter((a) => !(isGuest() && (a[0] === 'pantry' || a[0] === 'scan'))));
+  const LIST_MODE = { trip: ['list', 'lists', 'receipt'], pantry: ['pantry', 'scan', 'list'], more: ['list', 'pantry'], prices: ['list', 'lists'] };
+  let items = $derived(((listOnly() ? LIST_MODE : BY_PAGE)[page] || ['list']).map((k) => A[k]).filter((a) => !(isGuest() && (a[0] === 'pantry' || a[0] === 'scan'))));
 
   function run([id, , , where]) {
     open = false;

@@ -5,6 +5,10 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.25.0 — Nov 29, 2026
+- **Just a shopping list:** in More → Settings, choose how you use WFD Meals: *Meal planning & prep* (everything) or *Just a shopping list*. The list mode hides Plan, Prep and Recipes and keeps a shared household list with prices, the best store trip, your pantry and receipts. Add things with the WFD button. Your recipes and plans are kept if you switch back.
+- The welcome questions now start with the same choice; picking the shopping list skips straight to your name.
+
 ## 1.24.0 — Nov 29, 2026
 - **Your edits stay yours:** when you edit a recipe you brought in from a link or the finder, WFD asks you to name your version and saves it as its own recipe. The original stays as it was, and bringing in the same link again only refreshes the original, never your version. (You can still choose to change the original instead.)
 - Bringing in a recipe you already have keeps it on or off this week's list, instead of switching it off.

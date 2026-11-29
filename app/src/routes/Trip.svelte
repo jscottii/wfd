@@ -4,7 +4,7 @@
   import InstallApp from '../components/InstallApp.svelte';
   import { install } from '../lib/install.svelte.js';
   let hideInstall = $state(localStorage.getItem('mp-hide-install') === '1' || matchMedia('(min-width: 900px)').matches);
-  import { app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase } from '../lib/db.svelte.js';
+  import { app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
   import CartEditor from '../components/CartEditor.svelte';
   import OrderBar from '../components/OrderBar.svelte';
   import { linesFor } from '../lib/order.js';
@@ -119,7 +119,11 @@
   {#if trip.busy}
     <div class="card row"><span class="spinner"></span> {trip.step || 'Planning…'}</div>
   {:else if trip.result?.empty || (!left && app.ready)}
-    <div class="hero"><h2>Nothing left to buy 🎉</h2><p class="muted">Everything on this week's list is checked off. <a href="#plan" onclick={(e) => { e.preventDefault(); go('plan'); }}>Plan next week</a>.</p></div>
+    {#if listOnly() && trip.result?.empty}
+      <div class="hero"><h2>Your list is empty</h2><p class="muted">Tap the round <b>WFD</b> button below to add things. Everyone in your household sees the same list.</p></div>
+    {:else}
+    <div class="hero"><h2>Nothing left to buy 🎉</h2><p class="muted">Everything on this week's list is checked off.{#if !listOnly()} <a href="#plan" onclick={(e) => { e.preventDefault(); go('plan'); }}>Plan next week</a>.{/if}</p></div>
+    {/if}
   {:else if plan}
     <div class="hero">
       <div class="spread"><div><div class="muted small">{trip.choice === 'fastest' ? 'Fastest' : trip.choice === 'cheapest' ? 'Cheapest' : 'Best'} trip · {plan.stores.length} stop{plan.stores.length === 1 ? '' : 's'}</div><div class="big">{fmt(plan.groceries)}</div><div class="small muted">groceries · plus about {fmt(plan.fuel)} gas</div></div>

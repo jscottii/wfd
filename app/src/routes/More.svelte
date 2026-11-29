@@ -1,7 +1,7 @@
 <script>
   import Hello from '../components/Hello.svelte';
   import InstallApp from '../components/InstallApp.svelte';
-  import { app, saveSettings, saveSerpKey, testSerpKey, saveInstacartKey, MAX_HOUSEHOLDS, switchHousehold, createHousehold, acceptInvite, declineInvite, leaveHousehold, renameHousehold, currentHousehold, getJoinCode, resetJoinCode, peekCode, joinWithCode, showCode, inviteLink, invite, signOut, deleteAccount, isGuest, saveStore, addLocalStores, setHouseholdSize, toast, myName, saveMe } from '../lib/db.svelte.js';
+  import { app, saveSettings, saveSerpKey, testSerpKey, saveInstacartKey, MAX_HOUSEHOLDS, switchHousehold, createHousehold, acceptInvite, declineInvite, leaveHousehold, renameHousehold, currentHousehold, getJoinCode, resetJoinCode, peekCode, joinWithCode, showCode, inviteLink, invite, signOut, deleteAccount, isGuest, saveStore, addLocalStores, setHouseholdSize, toast, myName, saveMe, listOnly } from '../lib/db.svelte.js';
   import Welcome from '../components/Welcome.svelte';
   let redoWelcome = $state(false);
   import { findLocalChains } from '../lib/maps.js';
@@ -91,7 +91,7 @@
 <div class="page">
   <Hello page="more" />
   <div class="row" style="gap:6px;margin:6px 0 8px">
-    <button class="ghost" onclick={() => go('recipes')}>📖 Saved recipes</button>
+    {#if !listOnly()}<button class="ghost" onclick={() => go('recipes')}>📖 Saved recipes</button>{/if}
     <button class="ghost" onclick={() => (ui.receipt = true)}>🧾 Scan a receipt</button>
     <button class="ghost" onclick={() => go('prices')}>💲 Prices</button>
     {#if app.isAdmin}<button class="ghost" onclick={() => go('admin')}>📊 Dashboards</button>{/if}
@@ -148,11 +148,20 @@
     <InstallApp />
     <div class="card">
       <label class="f">Your first name <span class="muted small">(just for you; others in the household see their own)</span><input value={myName()} maxlength="30" autocomplete="given-name" placeholder="First name" onchange={(e) => saveMe({ first_name: e.currentTarget.value.trim() }).then(() => toast('✓ Name saved')).catch((x) => toast(x.message))} /></label>
+      <div class="f"><span>How you use WFD Meals</span>
+        <div class="seg" role="radiogroup" aria-label="How you use WFD Meals">
+          <button type="button" class:on={!listOnly()} onclick={() => { saveSettings({ appMode: 'full' }); toast('✓ Full meal planning and prep is on'); }}>🍳 Meal planning & prep</button>
+          <button type="button" class:on={listOnly()} onclick={() => { saveSettings({ appMode: 'list' }); toast('✓ Just the shopping list. Plan, Prep and Recipes are hidden.'); }}>🛒 Just a shopping list</button>
+        </div>
+        <span class="small muted">{listOnly() ? 'A shared shopping list for your household, with prices and the best store trip. Plan, Prep and Recipes are hidden; your recipes are kept if you switch back.' : 'Plan meals, shop for them and cook. Switch to "Just a shopping list" to hide Plan, Prep and Recipes.'}</span>
+      </div>
+      {#if !listOnly()}
       <label class="f">Repeat a meal in a week<select value={String(app.settings.repeat || 2)} onchange={(e) => { saveSettings({ repeat: +e.currentTarget.value }); toast('✓ Saved. Pick for me uses this next time.'); }}><option value="1">Never: no leftovers</option><option value="2">Up to twice: cook once, leftovers once</option><option value="3">Up to 3 times: same thing most nights is fine</option></select></label>
+      {/if}
       <label class="f">Grocery budget per week ($, optional)<input type="number" min="0" step="5" inputmode="numeric" value={app.settings.weeklyBudget || ''} placeholder="No budget" onchange={(e) => saveSettings({ weeklyBudget: +e.currentTarget.value > 0 ? Math.round(+e.currentTarget.value) : '' }).then(() => toast('✓ Budget saved'))} /></label>
       <button type="button" class="ghost" style="width:100%;margin:0 0 12px" onclick={() => (redoWelcome = true)}>✨ Retake the welcome questions</button>
-      <label class="f">How much detail<select bind:value={s.audience} onchange={() => { saveSettings({ audience: s.audience }); toast(s.audience === "group" ? "✓ Showing all the details" : "✓ Simplified view"); }}><option value="household">Simplified</option><option value="group">Give me all the details</option></select></label>
-      <p class="small muted" style="margin:-4px 0 8px">Simplified keeps screens short. All the details adds full prep steps, bigger batches and more numbers: handy when cooking for a crowd.</p>
+      {#if !listOnly()}<label class="f">How much detail<select bind:value={s.audience} onchange={() => { saveSettings({ audience: s.audience }); toast(s.audience === "group" ? "✓ Showing all the details" : "✓ Simplified view"); }}><option value="household">Simplified</option><option value="group">Give me all the details</option></select></label>
+      <p class="small muted" style="margin:-4px 0 8px">Simplified keeps screens short. All the details adds full prep steps, bigger batches and more numbers: handy when cooking for a crowd.</p>{/if}
       <label class="f">Show pantry amounts in<select bind:value={s.units}><option value="imperial">Imperial — lb, oz, cups</option><option value="metric">Metric — kg, g, L</option><option value="relative">Roughly — plenty, some, low, out</option></select></label>
       <label class="f">Home address (where shopping trips usually start)<input bind:value={s.homeAddress} /></label>
       <label class="row small" style="gap:6px;margin:-4px 0 8px"><input type="checkbox" checked={!!app.settings.returnHome} onchange={(e) => saveSettings({ returnHome: e.currentTarget.checked })} /> Plan trips as round trips (drive back home at the end)</label>
