@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.24.0 — Nov 29, 2026
+- **Your edits stay yours:** when you edit a recipe you brought in from a link or the finder, WFD asks you to name your version and saves it as its own recipe. The original stays as it was, and bringing in the same link again only refreshes the original, never your version. (You can still choose to change the original instead.)
+- Bringing in a recipe you already have keeps it on or off this week's list, instead of switching it off.
+- Chrome extension 1.2.1: same protection; it won't overwrite a recipe you made or changed.
+
 ## 1.23.0 — Nov 28, 2026
 - **Owner dashboard, "Where & stores":** a map of where shopping trips start (rounded to about 10 km), whether people start from home, where they are or a typed address, households' home towns (town and state only), the store chains households use and the ones that end up on planned trips.
 - Privacy policy updated to say trips record their general starting area and store chains.

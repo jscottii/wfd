@@ -73,13 +73,13 @@ async function main() {
       <button class="ghost wide" id="o">Open WFD</button>${footer()}`), bind();
   }
   const r = page.recipes[0];
-  const { data: dup } = await sb.from('recipes').select('id,title').eq('source', page.url).limit(1);
+  const { data: dup } = await sb.from('recipes').select('id,title').eq('source', page.url).eq('custom', false).limit(1);
   const nIng = (r.recipeIngredient || []).length;
   const nSteps = fromJsonLd(r, page.url).recipes?.[0]?.steps?.length || 0;
   const img = imageOf(r.image);
   show(`<div class="card rec">${img ? `<img src="${esc(img)}" alt="">` : ''}<div><h2>${esc(r.name || 'Recipe')}</h2>
     <div class="facts"><span>${nIng} ingredients</span><span>${nSteps} steps</span>${r.recipeYield ? `<span>Makes ${esc([].concat(r.recipeYield)[0])}</span>` : ''}</div></div></div>
-    ${dup?.length ? `<div class="ok">Already in WFD as “${esc(dup[0].title)}”. Saving again updates it with this page's version.</div>` : ''}
+    ${dup?.length ? `<div class="ok">Already in WFD as “${esc(dup[0].title)}”. Saving again updates it with this page's version. Your own edited versions aren't touched.</div>` : ''}
     ${(hh || []).length > 1 ? `<label>Save to</label><select id="hh">${hh.map((h) => `<option value="${h.id}"${h.id === cur.id ? ' selected' : ''}>${esc(h.name)}</option>`).join('')}</select>
       <p class="small muted" style="margin:4px 0 0">Picking another household also switches WFD to it.</p>` : `<p class="muted" style="margin:0">Saving to <b>${esc(cur.name)}</b></p>`}
     <label class="check"><input type="checkbox" id="week"> Add to this week's picks</label>
@@ -107,6 +107,10 @@ async function save(raw, url, curId) {
     }
     const src = parsed.recipes[0];
     const active = document.getElementById('week').checked;
+    // never overwrite a recipe you made or changed: save this one next to it instead
+    const { data: have } = await sb.from('recipes').select('id,custom').eq('household_id', hid).like('id', 'web-%');
+    const ids = new Map((have || []).map((x) => [x.id, x.custom]));
+    built.recipes.forEach((x) => { if (ids.get(x.id)) { let k = 2; while (ids.has(`${x.id}-${k}`)) k++; x.id = `${x.id}-${k}`; } });
     const recs = built.recipes.map((x) => ({ household_id: hid, ...fromRecipe({ ...x, active, source: src.url || url, cuisine: src.cuisine || '', calories: src.calories || null, image: src.image || '' }) }));
     const { error } = await sb.from('recipes').upsert(recs); if (error) fail(error);
     sb.from('events').insert({ name: 'recipe_saved', props: { via: 'extension' }, app_version: 'ext-' + chrome.runtime.getManifest().version }).then(() => {}, () => {});

@@ -610,7 +610,12 @@ export async function importRecipes(parsedList, prefix = 'web') {
       rows.forEach((r) => { if (!app.items.some((x) => x.id === r.id)) app.items.push(toItem(r)); });
     }
     const src = parsed.recipes[0];
-    const recs = built.recipes.map((r) => fromRecipe({ ...r, active: false, source: src.url || '', cuisine: src.cuisine || '', calories: src.calories || null, image: src.image || '' }));
+    const recs = built.recipes.map((r) => {
+      // already have it: refresh it but keep it on or off as it was; if it's one you made or changed, keep yours and add this as a separate copy
+      let id = r.id, old = recipeById(id);
+      if (old?.custom) { let k = 2; while (recipeById(`${r.id}-${k}`)) k++; id = `${r.id}-${k}`; old = null; }
+      return fromRecipe({ ...r, id, active: !!old?.active, source: src.url || '', cuisine: src.cuisine || '', calories: src.calories || null, image: src.image || '' });
+    });
     const { error } = await sb.from('recipes').upsert(recs.map((r) => ({ household_id: app.household, ...r })));
     if (error) fail(error);
     recs.forEach((r) => { const v = toRecipe(r); const k = app.recipes.findIndex((x) => x.id === r.id); if (k >= 0) app.recipes[k] = v; else app.recipes.push(v); out.push(v); });

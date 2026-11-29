@@ -45,16 +45,28 @@
     editing = r ? { ...r, nkcal: r.nutrition?.kcal ?? '', nprotein: r.nutrition?.protein ?? '', ncarbs: r.nutrition?.carbs ?? '', nfat: r.nutrition?.fat ?? '', ingText: r.ing.join('\n'), stepsText: r.steps.join('\n'), items: Object.entries(r.items).map(([id, u]) => ({ id, units: u })), newItems: [] } : blank();
     open = null;
   }
-  async function save() {
+  // editing a recipe that came from a link or the finder: save your changes as your own recipe so the original stays
+  // as it was (and importing that link again won't touch your version)
+  let forkAsk = $state(null);
+  function trySave() {
     const e = editing; if (!e.title.trim()) { toast('Give it a name'); return; }
+    const orig = e.id && app.recipes.find((r) => r.id === e.id);
+    if (orig && orig.source && !orig.custom) { forkAsk = { name: e.title.trim() === orig.title ? `My ${orig.title}` : e.title.trim(), orig }; return; }
+    save();
+  }
+  async function save(asNew = null) {
+    const e = editing; if (!e.title.trim()) { toast('Give it a name'); return; }
+    forkAsk = null;
     busy = true;
     try {
       const items = Object.fromEntries(e.items.filter((x) => x.id).map((x) => [x.id, Number(x.units) || 1]));
-      const id = await saveRecipe({ id: e.id || '', title: e.title.trim(), when: e.when, servings: Number(e.servings) || null, yield: e.yield, fridge: e.fridge, freeze: e.freeze,
+      const orig = asNew ? asNew.orig : null;
+      const id = await saveRecipe({ id: orig ? '' : e.id || '', title: (orig ? asNew.name : e.title).trim(), when: e.when, servings: Number(e.servings) || null, yield: e.yield, fridge: e.fridge, freeze: e.freeze,
         ing: e.ingText.split('\n').map((s) => s.trim()).filter(Boolean), steps: e.stepsText.split('\n').map((s) => s.trim()).filter(Boolean), tip: e.tip,
-        custom: e.custom ?? true, active: e.active ?? true, source: e.source || '', items,
+        custom: orig ? true : e.custom ?? true, active: e.active ?? true, source: e.source || '', items,
         nutrition: ['nkcal', 'nprotein', 'ncarbs', 'nfat'].some((k) => Number(e[k]) > 0) ? { kcal: Number(e.nkcal) || null, protein: Number(e.nprotein) || null, carbs: Number(e.ncarbs) || null, fat: Number(e.nfat) || null } : null }, e.newItems.filter((n) => n.name.trim()));
-      editing = null; open = id; toast('✓ Saved');
+      if (orig?.active) await setRecipeActive(orig.id, false);   // your version replaces it on this week's list
+      editing = null; open = id; toast(orig ? `✓ Saved as “${asNew.name.trim()}”. The original is still in your recipes.` : '✓ Saved');
     } catch (err) { toast(err.message); }
     busy = false;
   }
@@ -63,6 +75,19 @@
 
 <div class="page">
   <Hello page="recipes" />
+  {#if forkAsk}
+    <div class="modal-back" role="presentation" onclick={(e) => e.target === e.currentTarget && (forkAsk = null)}>
+      <form class="modal card nocollapse" onsubmit={(e) => { e.preventDefault(); if (forkAsk.name.trim() && forkAsk.name.trim() !== forkAsk.orig.title) save(forkAsk); }}>
+        <h3 style="margin-top:0">Save as your own recipe?</h3>
+        <p class="small muted" style="margin-top:0">“{forkAsk.orig.title}” came from a link. Give your version its own name and the original stays as it was, so bringing in that link again won't touch your changes.</p>
+        <label class="f">Name for your version<input bind:value={forkAsk.name} maxlength="80" /></label>
+        {#if forkAsk.name.trim() === forkAsk.orig.title}<p class="small" style="color:var(--bad,#b3261e);margin:-4px 0 8px">Pick a different name from the original.</p>{/if}
+        <div class="row"><button disabled={busy || !forkAsk.name.trim() || forkAsk.name.trim() === forkAsk.orig.title}>Save as new recipe</button>
+          <button type="button" class="ghost" onclick={() => save()}>Change the original instead</button>
+          <button type="button" class="quiet" onclick={() => (forkAsk = null)}>Cancel</button></div>
+      </form>
+    </div>
+  {/if}
   {#if editing}
     <h1>{editing.id ? 'Edit recipe' : 'New recipe'}</h1>
     <div class="card">
@@ -98,7 +123,7 @@
       {/each}
       <div class="row"><button class="ghost" onclick={() => editing.items.push({ id: '', units: 1 })}>+ Item from my list</button><button class="ghost" onclick={() => editing.newItems.push({ name: '', cat: 'Produce', units: 1 })}>+ New item</button></div>
     </div>
-    <div class="row"><button onclick={save} disabled={busy}>{#if busy}<span class="spinner"></span>{/if} Save recipe</button><button class="ghost" onclick={() => (editing = null)}>Cancel</button></div>
+    <div class="row"><button onclick={trySave} disabled={busy}>{#if busy}<span class="spinner"></span>{/if} Save recipe</button><button class="ghost" onclick={() => (editing = null)}>Cancel</button></div>
   {:else}
     <div class="spread"><h1>Recipes</h1></div>
     <div class="seg" style="margin:0 0 10px">
