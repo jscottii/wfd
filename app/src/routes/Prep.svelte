@@ -6,7 +6,7 @@
   import Hello from '../components/Hello.svelte';
   import Dish from '../components/Dish.svelte';
   import { untrack } from 'svelte';
-  import { app, portions, guideFor, loadGuide, updatePrep, toast, removePantry, addPantry, patchPlan, patchCartMeta, updateCartPrep, saveSettings, currentHousehold, track } from '../lib/db.svelte.js';
+  import { app, portions, guideFor, loadGuide, updatePrep, toast, removePantry, addPantry, patchPlan, patchCartMeta, updateCartPrep, saveSettings, currentHousehold, track, myName } from '../lib/db.svelte.js';
   import { ui, openCart } from '../lib/ui.svelte.js';
   import { usedByRecipes } from '../lib/pantry.js';
   import { scaleLine, scaleStepHtml, prepLists, cookMinutes, alignSteps, isPrepStep, durationOf, handsOffTimer, equipmentFor, stepMinutes, fmtMins, scaleTime, pansOf, estimateMins, isCutOnly } from '../lib/cookday.js';
@@ -319,6 +319,42 @@
     try { await loadGuide(url); toast('✓ Cook-day plan loaded'); } catch (e) { err = e.message; }
     loading = '';
   }
+  // ── who does what (detailed / big-group view) ──
+  // People: household members (by the first name they set, else their email) plus helpers you add by name.
+  // Assignments are shared with the household, per list (home or a project list). A recipe's assignee
+  // also owns that recipe's steps unless a step is given to someone else.
+  const actx = $derived(cart?.id || 'home');
+  const memberName = (m) => app.settings.memberNames?.[m.user_id] || (m.user_id === app.user?.id && myName()) || String(m.email || '').split('@')[0];
+  const myself = $derived(myName() || memberName(app.members.find((m) => m.user_id === app.user?.id) || {}));
+  let people = $derived([...new Set([...app.members.map(memberName), ...(app.settings.helpers || [])].filter(Boolean))]);
+  let assign = $derived(app.settings.prepAssign?.[actx] || {});
+  const whoOf = (key) => assign[key] || (/^[sk]\|/.test(key) ? assign['r|' + key.split('|')[1]] || '' : '');
+  let onlyWho = $state('');
+  let helper = $state('');
+  async function setWho(key, name) {
+    const all = { ...(app.settings.prepAssign || {}) }, c = { ...(all[actx] || {}) };
+    if (name) c[key] = name; else delete c[key];
+    all[actx] = c;
+    try { await saveSettings({ prepAssign: all }); } catch (e) { err = e.message; }
+  }
+  async function addHelper(e) {
+    e?.preventDefault(); const n = helper.trim(); if (!n) return;
+    try { await saveSettings({ helpers: [...new Set([...(app.settings.helpers || []), n])] }); helper = ''; } catch (x) { err = x.message; }
+  }
+  async function dropHelper(n) {
+    const all = { ...(app.settings.prepAssign || {}) };
+    for (const c of Object.keys(all)) all[c] = Object.fromEntries(Object.entries(all[c] || {}).filter(([, v]) => v !== n));
+    try { await saveSettings({ helpers: (app.settings.helpers || []).filter((x) => x !== n), prepAssign: all }); if (onlyWho === n) onlyWho = ''; } catch (x) { err = x.message; }
+  }
+  // hand the recipes out evenly, biggest first
+  async function splitRecipes() {
+    if (!people.length) return;
+    const all = { ...(app.settings.prepAssign || {}) }, c = { ...(all[actx] || {}) };
+    [...recipes].sort((a, b) => (b.steps?.length || 0) - (a.steps?.length || 0)).forEach((r, i) => (c['r|' + r.id] = people[i % people.length]));
+    all[actx] = c;
+    try { await saveSettings({ prepAssign: all }); toast(`✓ ${recipes.length} recipe${recipes.length === 1 ? '' : 's'} split between ${people.length} ${people.length === 1 ? 'person' : 'people'}`); } catch (e) { err = e.message; }
+  }
+  const countFor = (n) => Object.values(assign).filter((v) => v === n).length;
   async function tick(key, on) {
     unlockAudio(); if (on) tap();
     const t = on ? timerFor(key) : null, onKeys = on ? [key] : [], offKeys = on ? [] : [key];
@@ -333,16 +369,29 @@
 </script>
 
 {#snippet box(key, html, small = false)}
-  <label class="check" style:opacity={done[key] ? 0.5 : 1}>
-    <input type="checkbox" checked={!!done[key]} onchange={(e) => tick(key, e.currentTarget.checked)} />
-    <span class:small style:text-decoration={done[key] ? 'line-through' : ''}>{@html html}</span>
-  </label>
+  {@const who = big ? whoOf(key) : ''}
+  {#if !onlyWho || who === onlyWho}
+    <div class="taskrow">
+      <label class="check" style:opacity={done[key] ? 0.5 : 1}>
+        <input type="checkbox" checked={!!done[key]} onchange={(e) => tick(key, e.currentTarget.checked)} />
+        <span class:small style:text-decoration={done[key] ? 'line-through' : ''}>{@html html}</span>
+      </label>
+      {#if big && people.length}{@render whoPick(key, who)}{/if}
+    </div>
+  {/if}
+{/snippet}
+
+{#snippet whoPick(key, who, label = '')}
+  <select class="who" class:set={!!who} value={assign[key] || ''} aria-label="Who does this{label ? ': ' + label : ''}" onchange={(e) => setWho(key, e.currentTarget.value)}>
+    <option value="">{who && !assign[key] ? `↳ ${who}` : '👤 Anyone'}</option>
+    {#each people as p}<option value={p}>{p === myself ? `${p} (me)` : p}</option>{/each}
+  </select>
 {/snippet}
 
 {#snippet recipeBlock(r)}
   {@const k = kOf[r.id] || 1}
   <div class="card">
-    <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><Dish {r} size={64} /><h3 style="margin:0">{r.title} <span class="pill" class:acc={k !== 1}>{times(k)}</span></h3></div>
+    <div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><Dish {r} size={64} /><h3 style="margin:0" class="grow">{r.title} <span class="pill" class:acc={k !== 1}>{times(k)}</span></h3>{#if big && people.length}{@render whoPick('r|' + r.id, assign['r|' + r.id] || '', r.title)}{/if}</div>
     <MealFacts {r} compact />
     {#if k !== 1}<p class="small muted" style="margin:0 0 6px">Amounts below are already {k === 0.5 ? 'halved' : `multiplied by ${k}`}.</p>{/if}
     {#if r.ing.length}
@@ -383,7 +432,7 @@
   {@const r = e.r}
   {@const k = kOf[r.id] || 1}
   <div class="card">
-    <h3 style="margin-bottom:4px">{r.title} <span class="pill" class:acc={k !== 1}>{times(k)}</span></h3>
+    <div class="spread" style="gap:8px"><h3 style="margin-bottom:4px">{r.title} <span class="pill" class:acc={k !== 1}>{times(k)}</span></h3>{#if big && people.length}{@render whoPick('r|' + r.id, assign['r|' + r.id] || '', r.title)}{/if}</div>
     {#if r.ing.length}
       <details open={e.js[0] === 0}>
         <summary class="small muted">Ingredients{k !== 1 ? (k === 0.5 ? ' (already halved)' : ` (already ×${k})`) : ''}</summary>
@@ -422,6 +471,21 @@
     </select>
     {#if cart}<span class="muted"> — cooked once for {cart.people || '?'} people</span>{/if}
   </p>
+  {#if big && allRecipes.length}
+    <details class="card team" open={!people.length || !!onlyWho}>
+      <summary><b>👥 Who's helping</b> <span class="small muted">{people.length ? `${people.length} ${people.length === 1 ? 'person' : 'people'}${Object.keys(assign).length ? ` · ${Object.keys(assign).length} task${Object.keys(assign).length === 1 ? '' : 's'} handed out` : ''}` : 'hand out recipes and tasks'}</span></summary>
+      <p class="small muted" style="margin:6px 0">Give a recipe to someone and its steps are theirs, or hand out single tasks with the 👤 menu next to each one. Everyone in your household sees the same assignments.</p>
+      <div class="row" style="gap:6px">
+        <button class="chip" class:on={!onlyWho} onclick={() => (onlyWho = '')}>Everyone's tasks</button>
+        {#each people as p}
+          <span class="chip pchip" class:on={onlyWho === p}><button class="quiet" onclick={() => (onlyWho = onlyWho === p ? '' : p)}>{p === myself ? `${p} (me)` : p}{countFor(p) ? ` · ${countFor(p)}` : ''}</button>{#if (app.settings.helpers || []).includes(p)}<button class="quiet" aria-label="Remove {p}" onclick={() => dropHelper(p)}>✕</button>{/if}</span>
+        {/each}
+      </div>
+      <form class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap" onsubmit={addHelper}><input class="grow" bind:value={helper} maxlength="30" placeholder="Add a helper by name (no account needed)" /><button class="ghost" disabled={!helper.trim()}>Add</button></form>
+      {#if people.length > 1 && recipes.length > 1}<button class="ghost" style="margin-top:8px" onclick={splitRecipes}>🔀 Split the recipes evenly</button>{/if}
+      {#if onlyWho}<p class="small" style="margin:8px 0 0">Showing only <b>{onlyWho}</b>'s tasks. <button class="quiet" onclick={() => (onlyWho = '')}>Show everyone's</button></p>{/if}
+    </details>
+  {/if}
   {#if recipes.length && !focus}<AdSlot slot="prep" format="banner" />{/if}
   {#if allRecipes.length}
     <div class="seg" style="margin:0 0 8px">
@@ -678,6 +742,13 @@
 </div>
 
 <style>
+  .taskrow { display: flex; align-items: flex-start; gap: 6px; }
+  .taskrow .check { flex: 1; min-width: 0; }
+  .who { width: auto; max-width: 9.5em; flex: none; font-size: 12.5px; padding: 3px 6px; height: auto; border-radius: 999px; color: var(--muted); background: var(--card); }
+  .who.set { color: var(--accent); border-color: var(--accent); font-weight: 600; background: var(--accent-soft); }
+  .team summary { cursor: pointer; }
+  .pchip { display: inline-flex; align-items: center; gap: 0; padding: 0 4px; }
+  .pchip button { padding: 4px 6px; color: inherit; }
   .viewnote { background: var(--tint); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; }
   .viewnote button { padding: 0; font-weight: 600; }
   /* open sections get a full background, so it's clear what's open and what closes it */

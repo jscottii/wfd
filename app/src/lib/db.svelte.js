@@ -131,7 +131,7 @@ export async function continueAsGuest() {
 }
 export const isGuest = () => !!app.user?.is_anonymous;
 /** 'list' = just a shared shopping list (no meal planning, prep or recipes); anything else = the full app. */
-export const listOnly = () => app.settings?.appMode === 'list';
+export const listOnly = () => (me().appMode ? me().appMode === 'list' : app.settings?.appMode === 'list');   // each person picks; older households' choice is the fallback
 /** Things about you (not the household): your first name, whether you've done the welcome questions. */
 export const me = () => app.user?.user_metadata || {};
 export const myName = () => String(me().first_name || '').trim();
@@ -139,6 +139,8 @@ export async function saveMe(patch) {
   const { data, error } = await sb.auth.updateUser({ data: { ...me(), ...patch } });
   if (error) fail(error);
   app.user = data.user;
+  // so the rest of the household sees your name (e.g. when cook-day tasks are handed out)
+  if (patch.first_name && app.household && !isGuest()) saveSettings({ memberNames: { ...(app.settings.memberNames || {}), [data.user.id]: patch.first_name } }).catch(() => {});
 }
 /** Turn this guest into a real account (same household, nothing lost). */
 export async function saveGuestAccount(email, password) {

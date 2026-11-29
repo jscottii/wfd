@@ -24,11 +24,11 @@
   async function finish(skipped = false) {
     busy = true;
     try {
-      if (!skipped && mode === 'list') await saveSettings({ appMode: 'list' });
+      if (!skipped && mode === 'list') {}
       else if (!skipped) {
         const mains = meals.filter((m) => m !== 'snack');
         const patch = {
-          appMode: 'full', audience: detail, repeat, goals, picky: goals.includes('picky'), cookStyle: cook, prepStyle: cook === 'batch' ? 'full' : s.prepStyle || 'single', weeklyBudget: +budget > 0 ? Math.round(+budget) : '',
+          audience: detail, repeat, goals, picky: goals.includes('picky'), cookStyle: cook, prepStyle: cook === 'batch' ? 'full' : s.prepStyle || 'single', weeklyBudget: +budget > 0 ? Math.round(+budget) : '',
           tripChoice: goals.includes('money') && !goals.includes('time') ? 'cheapest' : goals.includes('time') && !goals.includes('money') ? 'fastest' : 'best',
           householdSize: Math.max(1, Math.min(50, Number(people) || 2)),
           planShape: { ...(s.planShape || {}), meals: mains.length ? mains : ['dinner'], snack: meals.includes('snack') },
@@ -39,7 +39,7 @@
         await saveSettings(patch);
         await setHouseholdSize(patch.householdSize).catch(() => {});
       }
-      await saveMe({ surveyed: true, ...(name.trim() ? { first_name: name.trim().slice(0, 30) } : {}) });
+      await saveMe({ surveyed: true, ...(skipped ? {} : { appMode: mode }), ...(name.trim() ? { first_name: name.trim().slice(0, 30) } : {}) });
       track(skipped ? 'welcome_skipped' : 'welcome_done', { step, goals: goals.join(',') });
       if (!skipped) toast(name.trim() ? `✓ Thanks, ${name.trim()}! WFD is set up your way.` : '✓ WFD is set up your way.');
     } catch (e) { toast(e.message); }

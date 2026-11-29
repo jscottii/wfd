@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.26.0 — Nov 29, 2026
+- **Hand out cook-day tasks:** in the detailed (big group) prep view, a new *Who's helping* card lists everyone in your household plus helpers you add by name (no account needed). Give a whole recipe to someone with the 👤 menu on the recipe, or hand out single tasks with the 👤 menu next to each one. Tap a name to see only that person's tasks, or *Split the recipes evenly* to share them out. Everyone in the household sees the same assignments, kept separately for each list.
+- **Shopping list mode is now per person:** each person picks *Meal planning & prep* or *Just a shopping list* for themselves.
+- Your first name now shows to the rest of your household, so they can hand you tasks.
+
 ## 1.25.0 — Nov 29, 2026
 - **Just a shopping list:** in More → Settings, choose how you use WFD Meals: *Meal planning & prep* (everything) or *Just a shopping list*. The list mode hides Plan, Prep and Recipes and keeps a shared household list with prices, the best store trip, your pantry and receipts. Add things with the WFD button. Your recipes and plans are kept if you switch back.
 - The welcome questions now start with the same choice; picking the shopping list skips straight to your name.

@@ -148,10 +148,10 @@
     <InstallApp />
     <div class="card">
       <label class="f">Your first name <span class="muted small">(just for you; others in the household see their own)</span><input value={myName()} maxlength="30" autocomplete="given-name" placeholder="First name" onchange={(e) => saveMe({ first_name: e.currentTarget.value.trim() }).then(() => toast('✓ Name saved')).catch((x) => toast(x.message))} /></label>
-      <div class="f"><span>How you use WFD Meals</span>
+      <div class="f"><span>How you use WFD Meals <span class="muted small">(just for you; others in the household choose their own)</span></span>
         <div class="seg" role="radiogroup" aria-label="How you use WFD Meals">
-          <button type="button" class:on={!listOnly()} onclick={() => { saveSettings({ appMode: 'full' }); toast('✓ Full meal planning and prep is on'); }}>🍳 Meal planning & prep</button>
-          <button type="button" class:on={listOnly()} onclick={() => { saveSettings({ appMode: 'list' }); toast('✓ Just the shopping list. Plan, Prep and Recipes are hidden.'); }}>🛒 Just a shopping list</button>
+          <button type="button" class:on={!listOnly()} onclick={() => saveMe({ appMode: 'full' }).then(() => toast('✓ Full meal planning and prep is on')).catch((x) => toast(x.message))}>🍳 Meal planning & prep</button>
+          <button type="button" class:on={listOnly()} onclick={() => saveMe({ appMode: 'list' }).then(() => toast('✓ Just the shopping list. Plan, Prep and Recipes are hidden for you.')).catch((x) => toast(x.message))}>🛒 Just a shopping list</button>
         </div>
         <span class="small muted">{listOnly() ? 'A shared shopping list for your household, with prices and the best store trip. Plan, Prep and Recipes are hidden; your recipes are kept if you switch back.' : 'Plan meals, shop for them and cook. Switch to "Just a shopping list" to hide Plan, Prep and Recipes.'}</span>
       </div>
