@@ -19,10 +19,27 @@
     document.addEventListener('visibilitychange', vis);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', vis); };
   });
+  // get the new version in one tap: fetch the new service worker, wait for it to take over, then reload
   async function update() {
     busy = true;
-    try { const reg = await navigator.serviceWorker?.getRegistration(); await reg?.update(); reg?.waiting?.postMessage({ type: 'SKIP_WAITING' }); } catch {}
-    setTimeout(() => location.reload(), 900);
+    let done = false;
+    const reload = () => { if (done) return; done = true; location.reload(); };
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      if (!reg) return reload();
+      navigator.serviceWorker.addEventListener('controllerchange', reload, { once: true });
+      await reg.update();
+      const sw = reg.installing || reg.waiting;
+      if (sw) {
+        sw.postMessage({ type: 'SKIP_WAITING' });
+        sw.addEventListener('statechange', () => { if (sw.state === 'activated') reload(); });
+        setTimeout(reload, 8000);   // never leave you stuck on "Updating…"
+      } else {
+        // no new worker found: the new files may already be cached, so clear the old ones and reload
+        try { for (const k of await caches.keys()) if (/workbox-precache/.test(k)) await caches.delete(k); await reg.unregister(); } catch {}
+        reload();
+      }
+    } catch { reload(); }
   }
   function later() { hidden = latest; try { sessionStorage.setItem('wfd-update-later', latest); } catch {} }
 </script>
@@ -36,8 +53,8 @@
 {/if}
 
 <style>
-  .upd { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; z-index: 250; display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #1f5fd1; color: #fff; font-size: 14px; line-height: 1.3; }
+  .upd { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; z-index: 250; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(31, 95, 209, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.15); font-size: 14px; line-height: 1.3; }
   .upd .grow { flex: 1; }
-  .upd button { background: #fff; color: #1f5fd1; border: 0; white-space: nowrap; }
+  .upd button { background: rgba(255,255,255,.92); color: #1f5fd1; border: 0; white-space: nowrap; }
   .upd .quiet { background: transparent; color: #fff; text-decoration: underline; }
 </style>

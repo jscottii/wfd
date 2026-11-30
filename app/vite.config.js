@@ -30,7 +30,7 @@ const built = new Date().toISOString().slice(0, 10);
 // the newest changelog entries, for the in-app "What's new" screen
 const changelog = readFileSync(new URL('./CHANGELOG.md', import.meta.url), 'utf8').split(/^## /m).slice(1, 9).map((sec) => {
   const [head, ...rest] = sec.split('\n');
-  const [version, date] = head.split(' — ');
+  const [version, date] = head.split(/\s+[—–-]\s+/);
   return { version: version.trim(), date: (date || '').trim(), notes: rest.filter((l) => l.startsWith('- ')).map((l) => l.slice(2).trim()) };
 });
 

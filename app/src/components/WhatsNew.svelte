@@ -8,6 +8,8 @@
   const list = (__CHANGELOG__ || []).filter((v) => all || !seen || cmp(v.version, seen) > 0).slice(0, all ? 8 : 4);
   // bold the bit before the first colon ("Pantry → Add with the camera: …")
   const fmt = (n) => { const esc = n.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); const i = esc.indexOf(': '); return i > 0 && i < 60 ? `<b>${esc.slice(0, i)}</b>${esc.slice(i)}` : esc; };
+  // nothing to show (e.g. a changelog we couldn't read): just mark it seen
+  $effect(() => { if (!list.length) done(); });
   function done() { try { localStorage.setItem(KEY, __APP_VERSION__); } catch {} track('whats_new_seen', { version: __APP_VERSION__ }); onclose(); }
 </script>
 

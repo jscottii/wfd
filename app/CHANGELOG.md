@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.40.3 - Nov 29, 2026
+- The update bar at the top is see-through now, so it doesn't cover as much.
+- One tap on Update is enough. It waits for the new version to finish loading, then reopens the app.
+- Fixed: "What's new" stopped showing after an update. It's back.
+
 ## 1.40.2 - Nov 29, 2026
 - On Plan, each meal is now one box. Anything served with the main dish (a side, or a dish you added) is listed inside that box under "with", so it's clear it's part of the meal. Meals stack one per row instead of sitting side by side.
 - House suggestions have a "Suggestion" label and stay outside the meal box, so they don't look like they're already planned.
