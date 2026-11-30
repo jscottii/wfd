@@ -218,7 +218,6 @@
             <button type="button" class="ghost" aria-label="Less" onclick={() => (f.count = less(f.count))}>−</button>
             <input type="number" min="0" step="any" inputmode="decimal" value={f.count || 1} aria-label="How many {f.name || 'of this'}" onchange={(e) => (f.count = half(e.currentTarget.value))} />
             <button type="button" class="ghost" aria-label="More" onclick={() => (f.count = more(f.count))}>+</button>
-            <button type="button" class="ghost halfbtn" class:on={(f.count || 1) % 1 !== 0} aria-label="Add or take off a half" title="Half of one (an opened bag or a half-used jar)" onclick={() => (f.count = (f.count || 1) % 1 ? Math.max(1, Math.floor(f.count)) : (f.count || 1) === 1 ? 0.5 : (f.count || 1) + 0.5)}>½</button>
           </div>
         </div>
       {/each}
@@ -238,6 +237,4 @@
   .cam-aim { position: absolute; left: 15%; right: 15%; top: 32%; bottom: 32%; border: 3px solid #fff; border-radius: 10px; box-shadow: 0 0 0 999px rgba(0,0,0,.25); }
   .photo-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 28px 12px; border: 2px dashed var(--accent); border-radius: 12px; color: var(--accent); font-weight: 700; cursor: pointer; background: var(--accent-soft); }
   .sticky-actions { position: sticky; bottom: -14px; background: var(--card); padding: 12px 0 6px; margin-top: 10px; border-top: 1px solid var(--line); }
-  .halfbtn { font-weight: 700; padding-left: 10px; padding-right: 10px; }
-  .halfbtn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 </style>

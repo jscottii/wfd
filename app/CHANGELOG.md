@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.41.4 - Nov 30, 2026
+- Took out the ½ button in the pantry and when scanning. Type any amount you want instead, like 0.5 or 1.25.
+
 ## 1.41.3 - Nov 30, 2026
 - Pantry amounts take any decimal now, like 0.25 or 1.75, when you scan as well as on the Pantry page. When scanning, − goes from 1 to ½ to ¼.
 

@@ -138,7 +138,6 @@
           {:else}
             <div class="amt">
               <input type="number" min="0" step="any" inputmode="decimal" placeholder="?" value={a.n ?? ''} aria-label="How much of {p.name}" onchange={(e) => setAmount(p, { ...a, n: e.currentTarget.value })} />
-              <button type="button" class="ghost halfbtn" class:on={a.n != null && a.n % 1 !== 0} aria-label="Add or take off a half" title="Half of one" onclick={() => setAmount(p, { ...a, n: a.n == null ? 0.5 : a.n % 1 ? Math.max(0, Math.floor(a.n)) || 0.5 : a.n + 0.5 })}>½</button>
               <select value={a.unit} aria-label="Unit" onchange={(e) => setAmount(p, { ...a, n: a.n ?? 1, unit: e.currentTarget.value })}>{#each UNIT_CHOICES[mode] as u}<option value={u}>{u}</option>{/each}</select>
               {#if CONTAINERS.includes(a.unit)}
                 <span class="small muted" style="align-self:center">of</span>
@@ -217,6 +216,4 @@
   .addbtn { width: 52px; height: 52px; border-radius: 50%; font-size: 30px; line-height: 1; padding: 0; box-shadow: 0 4px 14px rgba(31, 95, 209, .3); }
   .addbtn.on { background: var(--card); color: var(--accent); border: 1px solid var(--line); box-shadow: none; }
   .sizefill { display: block; width: 100%; margin: 4px 0 10px; padding: 12px; font-size: 15px; font-weight: 600; border: 1.5px dashed var(--line, #cfd6e4); border-radius: 12px; }
-  .halfbtn { font-weight: 700; padding: 4px 9px; min-width: 0; }
-  .halfbtn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 </style>
