@@ -149,7 +149,7 @@
       const it = matchItem(f.name, app.items);
       // "2 can (15 oz)": how many, what they come in, and each one's size, so the pantry knows how much you have
       const amount = f.container ? joinContainer(f.count || 1, f.container, f.size, f.sizeUnit) : f.count > 1 ? `${f.count} × ${f.amount || 'pack'}` : f.amount || '';
-      return { item_id: it?.id || null, name: it ? it.name : f.name.trim(), amount };
+      return { item_id: it?.id || null, name: it ? it.name : f.name.trim(), amount, ...(f.code ? { barcode: f.code } : {}) };
     });
     if (!rows.length) return;
     busy = 'add';

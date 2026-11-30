@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.38.0 - Nov 29, 2026
+- Scanned pantry items now keep their barcode, so scanning the same product again tops up the one you have instead of adding a second row. (Needs the new pantry barcode column in the database. Until it's added, scans save the same way they did before.)
+- On Plan, extra dishes now sit right under their meal, above any house suggestions.
+- Chrome extension 1.2.2: the store name now reads "WFD Meals - Save recipes".
+
 ## 1.37.0 - Nov 29, 2026
 - A meal can have more than one dish now. Tap "＋ Add another dish" under any meal on Plan or in the day view to add a side, a salad or a second main. Extras count toward the shopping list and the calorie totals, and you can take any one out with ✕.
 - "Project lists" are now called special meals, and they're easier to put on the plan. When you make one, pick the date and meal and it goes right on the plan, next to whatever's already there. An open special meal shows where it is on the plan, or lets you add it from there.

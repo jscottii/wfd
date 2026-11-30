@@ -440,15 +440,6 @@
                 </button>
                 </div>
                 {/if}
-                {#each suggestionsFor(d.day, m) as x (x.id)}{@const sr = recipeById(x.rid)}
-                  <div class="sugg">
-                    <Dish r={sr} size={30} round={6} />
-                    <span class="grow small"><b>{sr.title}</b><br><span class="muted">💡 {x.by.id === app.user?.id ? 'you' : x.by.name}{x.votes.length > 1 ? ` + ${x.votes.length - 1}` : ''}</span></span>
-                    <button class="small sgv" class:ghost={!iUpvoted(x)} aria-pressed={iUpvoted(x)} aria-label="Upvote {sr.title}" onclick={() => upvoteSuggestion(x.id).catch((e) => (err = e.message))}>👍 {x.votes.length}</button>
-                    <button class="small sgv" onclick={() => useSuggestion(x.id).then(() => (msg = `✓ ${sr.title} is on ${d.day} ${m}`)).catch((e) => (err = e.message))}>{r ? 'Swap in' : 'Use it'}</button>
-                    {#if x.by.id === app.user?.id || app.members.length <= 2}<button class="quiet small" aria-label="Dismiss" onclick={() => dropSuggestion(x.id).catch((e) => (err = e.message))}>✕</button>{/if}
-                  </div>
-                {/each}
                 {#if r && sideOf(d, m)}{@const sd = sideOf(d, m)}
                   <div class="wside small"><span>+ {sd.title}{#if nutritionOf(sd)?.ok} <span class="muted">· {nutritionOf(sd).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {sd.title}" onclick={() => dropSide(d, m)}>✕</button></div>
                 {:else if r && kind(r) === 'main' && isLight(r) && sideFor(r) && (m === 'lunch' || m === 'dinner')}
@@ -458,6 +449,15 @@
                   <div class="wside small"><span>+ {x.r ? x.r.title : `🎉 ${x.c.name}`}{#if x.r && nutritionOf(x.r)?.ok} <span class="muted">· {nutritionOf(x.r).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {x.r?.title || x.c.name}" onclick={() => dropMore(d, m, x.v)}>✕</button></div>
                 {/each}
                 {#if d[m]}<div class="wside small"><button class="quiet" style="padding:0" onclick={() => (addTo = { day: d.day, meal: m })}>＋ Add another dish</button></div>{/if}
+                {#each suggestionsFor(d.day, m) as x (x.id)}{@const sr = recipeById(x.rid)}
+                  <div class="sugg">
+                    <Dish r={sr} size={30} round={6} />
+                    <span class="grow small"><b>{sr.title}</b><br><span class="muted">💡 {x.by.id === app.user?.id ? 'you' : x.by.name}{x.votes.length > 1 ? ` + ${x.votes.length - 1}` : ''}</span></span>
+                    <button class="small sgv" class:ghost={!iUpvoted(x)} aria-pressed={iUpvoted(x)} aria-label="Upvote {sr.title}" onclick={() => upvoteSuggestion(x.id).catch((e) => (err = e.message))}>👍 {x.votes.length}</button>
+                    <button class="small sgv" onclick={() => useSuggestion(x.id).then(() => (msg = `✓ ${sr.title} is on ${d.day} ${m}`)).catch((e) => (err = e.message))}>{r ? 'Swap in' : 'Use it'}</button>
+                    {#if x.by.id === app.user?.id || app.members.length <= 2}<button class="quiet small" aria-label="Dismiss" onclick={() => dropSuggestion(x.id).catch((e) => (err = e.message))}>✕</button>{/if}
+                  </div>
+                {/each}
               {/each}
             </div>
           </div>

@@ -1065,21 +1065,24 @@ export async function saveReceipt(storeId, rows, date) {
 /** Is this shopping item already on hand (bought this week, or in the pantry)? */
 export const owned = (i) => i.have || covers(app.pantry, i.id);
 
+let hasBarcodeCol = true;
 export async function addPantry(rows) {
   const day = today();
   const out = rows.map((r) => {
     const it = r.item_id ? itemById(r.item_id) : null, name = r.name || it?.name || '';
-    return { item_id: r.item_id || null, name, amount: r.amount ?? it?.qty ?? '', level: r.level || 'plenty', place: r.place || placeFor(it?.cat || r.cat || '', name), added_on: day, use_by: r.use_by !== undefined ? r.use_by : useByFor(it?.cat || r.cat || '', name) };
+    return { item_id: r.item_id || null, name, amount: r.amount ?? it?.qty ?? '', level: r.level || 'plenty', place: r.place || placeFor(it?.cat || r.cat || '', name), added_on: day, use_by: r.use_by !== undefined ? r.use_by : useByFor(it?.cat || r.cat || '', name), ...(r.barcode ? { barcode: r.barcode } : {}) };
   });
   // already there? top it back up instead of adding a second row
   const fresh = [];
   for (const r of out) {
-    const ex = r.item_id ? app.pantry.find((p) => p.item_id === r.item_id) : app.pantry.find((p) => p.name.toLowerCase() === r.name.toLowerCase());
+    const ex = (r.barcode && app.pantry.find((p) => p.barcode === r.barcode)) || (r.item_id ? app.pantry.find((p) => p.item_id === r.item_id) : app.pantry.find((p) => p.name.toLowerCase() === r.name.toLowerCase()));
     if (ex) await updatePantry(ex.id, { level: 'plenty', amount: r.amount || ex.amount, use_by: r.use_by, added_on: day });
     else fresh.push(r);
   }
   if (!fresh.length) return;
-  const { data, error } = await sb.from('pantry').insert(fresh).select();
+  let { data, error } = await sb.from('pantry').insert(hasBarcodeCol ? fresh : fresh.map(({ barcode, ...x }) => x)).select();
+  // the barcode column isn't in the database yet (its SQL hasn't been run): save without it
+  if (error && /barcode/i.test(error.message || '')) { hasBarcodeCol = false; ({ data, error } = await sb.from('pantry').insert(fresh.map(({ barcode, ...x }) => x)).select()); }
   if (error) fail(error);
   const have = new Set(app.pantry.map((p) => p.id));
   app.pantry = [...data.filter((d) => !have.has(d.id)), ...app.pantry];
