@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.33.0 — Nov 29, 2026
+- **A meal can be a project:** on Plan, tap a meal spot (or Change meal) and pick one of your project lists, like a party or potluck. That spot shows the project, with a button to open its list, and it's shopped for separately from the week.
+- **Day view:** in Plan ahead (📅+), tap any date to see that day's meals. Swipe left or right, or use the arrows, for the next or previous day, and jump back to Today. From there, open the week to change it.
+- The calendar now shows each plan in the week it was made for (a plan for next week no longer shows up under this week).
+
 ## 1.32.1 — Nov 29, 2026
 - The WFD button on Plan now has "🛍️ New shopping cart", which starts a separate list for a party, event or one-off meal. (Plan ahead is still the 📅+ button at the top of Plan.)
 

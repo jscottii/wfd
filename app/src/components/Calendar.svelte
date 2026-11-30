@@ -1,7 +1,8 @@
 <script>
   import { app } from '../lib/db.svelte.js';
   // the next 6 weeks as a box calendar: each day shows what's planned; empty weeks get a +
-  let { onpick, onthis, onclose } = $props();
+  // onday(iso): open one day's meals
+  let { onpick, onthis, onclose, onday } = $props();
   const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const mon = (() => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; })();
   const DAYN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -11,7 +12,8 @@
   let rows = $derived(Array.from({ length: 6 }, (_, w) => {
     const start = new Date(mon); start.setDate(mon.getDate() + w * 7);
     const s = iso(start);
-    const plan = w === 0 ? (app.plan.days?.some((d) => d.lunch || d.dinner || d.breakfast) ? app.plan : null) : app.weeks.find((x) => x.start === s);
+    const cur = app.plan.weekOf || iso(mon);   // the current plan belongs to the week it was made for
+    const plan = s === cur ? (app.plan.days?.some((d) => d.lunch || d.dinner || d.breakfast) ? app.plan : null) : app.weeks.find((x) => x.start === s);
     const cells = DAYN.map((name, i) => {
       const d = new Date(start); d.setDate(start.getDate() + i);
       const day = plan?.days?.find((x) => x.day === name);
@@ -27,30 +29,30 @@
   <div class="cal-head">{#each ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as d}<span>{d}</span>{/each}</div>
   {#each rows as r (r.start)}
     {#if r.plan}
-      <button class="cal-week" onclick={() => (r.w === 0 ? onthis() : onpick(r.start))} title={r.w === 0 ? 'This week' : 'Open this week'}>
+      <div class="cal-week">
         {#each r.cells as c}
-          <span class="cal-day" class:today={c.iso === todayIso} class:past={c.iso < todayIso}>
+          <button class="cal-day" class:today={c.iso === todayIso} class:past={c.iso < todayIso} onclick={() => onday(c.iso)} aria-label="Meals on {c.month} {c.date}">
             <b>{c.date === 1 || c === r.cells[0] ? `${c.month} ${c.date}` : c.date}</b>
             {#each c.meals.slice(0, 2) as m}<span class="cal-meal">{m}</span>{/each}
-          </span>
+          </button>
         {/each}
-      </button>
+      </div>
     {:else}
       <div class="cal-week empty">
-        {#each r.cells as c}<span class="cal-day" class:today={c.iso === todayIso}><b>{c.date === 1 || c === r.cells[0] ? `${c.month} ${c.date}` : c.date}</b></span>{/each}
-        <button class="cal-add" onclick={() => (r.w === 0 ? onthis() : onpick(r.start))} aria-label="Plan week of {r.cells[0].month} {r.cells[0].date}">＋ Plan this week</button>
+        {#each r.cells as c}<button class="cal-day" class:today={c.iso === todayIso} onclick={() => onday(c.iso)} aria-label="{c.month} {c.date}"><b>{c.date === 1 || c === r.cells[0] ? `${c.month} ${c.date}` : c.date}</b></button>{/each}
+        <button class="cal-add" onclick={() => (r.start === (app.plan.weekOf || iso(mon)) ? onthis() : onpick(r.start))} aria-label="Plan week of {r.cells[0].month} {r.cells[0].date}">＋ Plan this week</button>
       </div>
     {/if}
   {/each}
-  <p class="small muted" style="margin:8px 0 0">Tap a week to change it. Each week keeps its own shopping list.</p>
+  <p class="small muted" style="margin:8px 0 0">Tap a day to see its meals. Each week keeps its own shopping list.</p>
 </div>
 
 <style>
   .cal-head, .cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
   .cal-head span { font-size: 11px; color: var(--muted); text-align: center; padding: 6px 0 2px; }
   .cal-week { width: 100%; background: transparent; padding: 0; margin: 3px 0; border: 0; color: var(--ink); font-weight: 400; position: relative; align-items: stretch; }
+  button.cal-day { color: var(--ink); font-weight: 400; cursor: pointer; } button.cal-day:hover { border-color: var(--accent); }
   .cal-day { display: flex; flex-direction: column; gap: 2px; min-height: 64px; border: 1px solid var(--line); border-radius: 8px; padding: 4px; text-align: left; background: var(--card); overflow: hidden; }
-  button.cal-week:hover .cal-day { border-color: var(--accent); }
   .cal-day b { font-size: 11px; color: var(--muted); }
   .cal-day.today { border-color: var(--accent); }
   .cal-day.past { opacity: .55; }

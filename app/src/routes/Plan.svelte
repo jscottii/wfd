@@ -16,8 +16,11 @@
   import { SIDES, SIDE_ITEMS, sideFor } from '../lib/sides.js';
   import Weeks from './Weeks.svelte';
   import Calendar from '../components/Calendar.svelte';
-  import { ui } from '../lib/ui.svelte.js';
+  import { ui, openCart } from '../lib/ui.svelte.js';
+  // a meal spot can be handed to a project list ("cart:<id>"): that meal is shopped for on its own list
+  const cartOf = (v) => (String(v || '').startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Project list' } : null);
   import MealPicker from '../components/MealPicker.svelte';
+  import DayView from '../components/DayView.svelte';
   import HouseVotes from '../components/HouseVotes.svelte';
   let finding = $state(false);
   import { trip, planTrip, chosen as tripPlan } from '../lib/trip.svelte.js';
@@ -25,6 +28,7 @@
   // how many times one recipe may show up in a week (a setting; defined first because the week is laid out right away)
   const repeatN = () => Number(app.settings.repeat) || 2;
   let focusWeek = $state('');   // a future week opened from the calendar
+  let dayOpen = $state('');     // a day opened from the calendar
   $effect(() => { if (ui.focusWeek) { focusWeek = ui.focusWeek; ui.calendar = true; ui.focusWeek = ''; window.scrollTo(0, 0); } });
 
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -309,8 +313,10 @@
       <button class="ghost iconbtn" title="Plan ahead: next 6 weeks" aria-label="Plan ahead" onclick={() => { ui.calendar = !ui.calendar; focusWeek = ''; }}>📅<sup>+</sup></button>
     </div>
   </div>
-  {#if ui.calendar && !focusWeek}
-    <Calendar onpick={(start) => (focusWeek = start)} onthis={() => (ui.calendar = false)} onclose={() => (ui.calendar = false)} />
+  {#if ui.calendar && dayOpen && !focusWeek}
+    <DayView date={dayOpen} {go} onclose={() => (dayOpen = '')} onweek={(start, isThis) => { dayOpen = ''; if (isThis) ui.calendar = false; else focusWeek = start; }} />
+  {:else if ui.calendar && !focusWeek}
+    <Calendar onpick={(start) => (focusWeek = start)} onthis={() => (ui.calendar = false)} onclose={() => (ui.calendar = false)} onday={(d) => (dayOpen = d)} />
   {:else if ui.calendar && focusWeek}
     <button class="quiet" onclick={() => (focusWeek = '')}>← All 6 weeks</button>
     <Weeks {go} focus={focusWeek} showThisWeek={() => { ui.calendar = false; focusWeek = ''; }} />
@@ -410,6 +416,14 @@
               {#each [...shape.meals, ...(shape.snack ? ['snack'] : [])] as m}
                 {@const r = d[m] ? recipeById(d[m]) : null}
                 {@const before = r && days.slice(shape.from, shape.from + di).some((x) => SLOTS.some((s) => x[s] === r.id))}
+                {@const pc = cartOf(d[m])}
+                {#if pc}
+                  <div class="wslot projslot">
+                    <span class="small muted wmeal">{m[0].toUpperCase() + m.slice(1)}</span>
+                    <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><span style="font-size:26px">🛍️</span><span class="grow"><b>{pc.name}</b><br><span class="small muted">Project list: shopped for separately</span></span></span>
+                    <div class="row" style="gap:6px;margin-top:6px"><button class="ghost small" onclick={() => { openCart(pc.id); go('trip'); }}>Open list</button><button class="quiet small" onclick={() => (slotPick = { day: d.day, meal: m })}>Change</button><button class="quiet small" onclick={() => clearSpot(d, m)}>✕</button></div>
+                  </div>
+                {:else}
                 <div class="swrap">
                 <span class="sw-l" aria-hidden="true">Empty this spot</span><span class="sw-r" aria-hidden="true">Remove from plan</span>
                 <button class="wslot" class:empty={!r} use:swipe={r ? { left: () => dropFromPlan(r.id), right: () => clearSpot(d, m) } : {}} onclick={() => (r ? (preview = { r, d, m }) : (slotPick = { day: d.day, meal: m }))}>
@@ -419,6 +433,7 @@
                   {:else}<span class="small muted">— eating out / nothing</span>{/if}
                 </button>
                 </div>
+                {/if}
                 {#each suggestionsFor(d.day, m) as x (x.id)}{@const sr = recipeById(x.rid)}
                   <div class="sugg">
                     <Dish r={sr} size={30} round={6} />
@@ -454,6 +469,7 @@
       {@const pv = preview}
       <RecipePreview r={pv.r} where={`${pv.d.day} · ${pv.m}`} onclose={() => (preview = null)} actions={[
         { label: 'Change meal', run: () => { preview = null; slotPick = { day: pv.d.day, meal: pv.m }; } },
+        ...(app.carts.length ? [{ label: '🛍️ Use a project list instead', run: () => { preview = null; slotPick = { day: pv.d.day, meal: pv.m }; } }] : []),
         { label: 'Empty this spot', run: () => { preview = null; clearSpot(pv.d, pv.m); } },
         { label: 'Remove from plan', run: () => { preview = null; dropFromPlan(pv.r.id); } },
         { label: 'Done', kind: '', run: () => (preview = null) },
@@ -470,6 +486,11 @@
             <Dish {r} size={44} round={8} /><span class="grow"><b>{short(r)}</b><br><span class="small muted">{r.when}{r.cuisine ? ` · ${r.cuisine}` : ''}</span><br><MealFacts {r} compact /></span>
           </button>
         {/each}
+        <p class="small muted" style="margin:10px 0 4px">Or make this meal a project (a party, a potluck, a big dinner) with its own list:</p>
+        {#each app.carts as c (c.id)}
+          <button class="sheet-row" class:on={sd[slotPick.meal] === 'cart:' + c.id} onclick={() => { sd[slotPick.meal] = 'cart:' + c.id; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}><span style="font-size:24px">🛍️</span><span class="grow"><b>{c.name}</b><br><span class="small muted">{c.people ? `${c.people} people · ` : ''}project list</span></span></button>
+        {/each}
+        <button class="sheet-row" onclick={() => { slotPick = null; openCart('new'); go('trip'); }}><span style="font-size:24px">＋</span><span class="grow"><b>New project list</b><br><span class="small muted">Make it, then pick it here</span></span></button>
         <button class="sheet-row" class:on={!sd[slotPick.meal]} onclick={() => { sd[slotPick.meal] = ''; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}><span style="font-size:24px">🍴</span><span class="grow"><b>Eating out / nothing</b></span></button>
       </div>
     {/if}
@@ -491,6 +512,7 @@
 <style>
   .sugg { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px 8px; padding: 6px 8px; border: 1.5px dashed var(--accent); border-radius: 10px; background: var(--accent-soft); }
   .sgv { padding: 5px 8px; flex: none; }
+  .projslot { border: 1.5px solid var(--accent); background: var(--accent-soft); text-align: left; display: block; }
   .howbtn { flex: 1; font-size: 16px; padding: 12px; }
   .estbar { position: sticky; top: 6px; z-index: 5; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; width: 100%; justify-content: flex-start; text-align: left; background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-weight: 400; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
   .estbar b { color: var(--accent-dark, var(--accent)); }

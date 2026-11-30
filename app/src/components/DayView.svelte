@@ -1,0 +1,75 @@
+<script>
+  // One day's meals, from the calendar. Swipe left for the next day, right for the day before (or use the arrows).
+  import { app, recipeById } from '../lib/db.svelte.js';
+  import { ui, openCart } from '../lib/ui.svelte.js';
+  import { swipe } from '../lib/swipe.js';
+  import Dish from './Dish.svelte';
+  import MealFacts from './MealFacts.svelte';
+  // date: 'YYYY-MM-DD' · onweek(startIso, isThisWeek): open that week to edit it · onclose: back to the calendar
+  let { date, onweek, onclose, go } = $props();
+  let cur = $state(date);
+  const DAYN = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const parse = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d, 12); };
+  const mondayOf = (d) => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return iso(x); };
+  const thisMon = mondayOf(new Date());
+  const shift = (n) => { const d = parse(cur); d.setDate(d.getDate() + n); cur = iso(d); };
+  let info = $derived.by(() => {
+    const d = parse(cur), start = mondayOf(d), name = DAYN[(d.getDay() + 6) % 7];
+    const plan = start === (app.plan.weekOf || thisMon) ? app.plan : app.weeks.find((w) => w.start === start);   // the current plan belongs to its own week
+    const day = plan?.days?.find((x) => x.day === name) || null;
+    const meals = ['breakfast', 'lunch', 'dinner', 'snack'].map((m) => {
+      const v = day?.[m] || '';
+      const cart = String(v).startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Project list' } : null;
+      return { m, r: !cart && v ? recipeById(v) : null, side: day?.[m + '_side'] ? recipeById(day[m + '_side']) : null, cart };
+    }).filter((x) => x.r || x.cart || ['lunch', 'dinner'].includes(x.m));
+    return { d, start, name, planned: !!plan, meals, people: day?.people };
+  });
+  const label = (d) => d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  const today = iso(new Date());
+</script>
+
+<div class="card nocollapse dayv">
+  <div class="spread">
+    <button class="quiet" onclick={onclose}>← Calendar</button>
+    {#if cur !== today}<button class="quiet small" onclick={() => (cur = today)}>Today</button>{/if}
+  </div>
+  <div class="dhead">
+    <button class="ghost arrow" aria-label="Day before" onclick={() => shift(-1)}>‹</button>
+    <div class="grow" style="text-align:center"><h2 style="margin:0">{label(info.d)}</h2><span class="small muted">{cur === today ? 'Today' : cur < today ? 'Past' : ''}{info.people ? `${cur === today || cur < today ? ' · ' : ''}${info.people} eating` : ''}</span></div>
+    <button class="ghost arrow" aria-label="Next day" onclick={() => shift(1)}>›</button>
+  </div>
+
+  <div class="dbody" use:swipe={{ left: () => shift(1), right: () => shift(-1) }}>
+    {#if !info.planned}
+      <p class="muted" style="text-align:center;margin:24px 0">Nothing planned for this week yet.</p>
+    {/if}
+    {#each info.meals as x (x.m)}
+      <div class="dmeal">
+        <span class="small muted dm">{x.m[0].toUpperCase() + x.m.slice(1)}</span>
+        {#if x.r}
+          <button class="drow" onclick={() => (ui.preview = { r: x.r })}>
+            <Dish r={x.r} size={64} round={12} open={false} />
+            <span class="grow"><b>{x.r.title}</b>{#if x.side}<br><span class="small muted">+ {x.side.title}</span>{/if}<br><MealFacts r={x.r} compact /></span>
+          </button>
+        {:else if x.cart}
+          <button class="drow" onclick={() => { openCart(x.cart.id); go?.('trip'); }}><span style="font-size:40px">🛍️</span><span class="grow"><b>{x.cart.name}</b><br><span class="small muted">Project list</span></span></button>
+        {:else}
+          <span class="small muted" style="padding:10px 0;display:block">Nothing planned</span>
+        {/if}
+      </div>
+    {/each}
+  </div>
+  <p class="small muted" style="text-align:center;margin:8px 0">Swipe left or right for the next or previous day.</p>
+  <button class="ghost" style="width:100%" onclick={() => onweek(info.start, info.start === (app.plan.weekOf || thisMon))}>✏️ {info.planned ? 'Change' : 'Plan'} the week of {parse(info.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</button>
+</div>
+
+<style>
+  .dhead { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; }
+  .arrow { font-size: 26px; padding: 4px 14px; line-height: 1; }
+  .dbody { min-height: 220px; }
+  .dmeal { border-top: 1px solid var(--line, #eee); padding: 8px 0; }
+  .dm { display: block; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 12px; }
+  .drow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; color: var(--ink); padding: 6px 0; font-weight: 400; }
+  .drow b { font-size: 17px; }
+</style>
