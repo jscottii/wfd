@@ -18,9 +18,15 @@
   import Calendar from '../components/Calendar.svelte';
   import { ui, openCart } from '../lib/ui.svelte.js';
   // a meal spot can be handed to a project list ("cart:<id>"): that meal is shopped for on its own list
-  const cartOf = (v) => (String(v || '').startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Project list' } : null);
+  const cartOf = (v) => (String(v || '').startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Special meal' } : null);
+  // more dishes in the same meal, after the main (and its side)
+  const moreOf = (d, m) => (d[m + '_more'] || []).map((v) => ({ v, r: cartOf(v) ? null : recipeById(v), c: cartOf(v) })).filter((x) => x.r || x.c);
+  let addTo = $state(null);   // { day, meal }: adding another dish there
+  function addMore(v) { const d = days.find((x) => x.day === addTo.day), m = addTo.meal; if (!d[m]) d[m] = v; else d[m + '_more'] = [...(d[m + '_more'] || []), v]; days = [...days]; manual = true; addTo = null; }
+  function dropMore(d, m, v) { d[m + '_more'] = (d[m + '_more'] || []).filter((x) => x !== v); if (!d[m + '_more'].length) delete d[m + '_more']; days = [...days]; manual = true; }
   import MealPicker from '../components/MealPicker.svelte';
   import DayView from '../components/DayView.svelte';
+  import AddDish from '../components/AddDish.svelte';
   import HouseVotes from '../components/HouseVotes.svelte';
   let finding = $state(false);
   import { trip, planTrip, chosen as tripPlan } from '../lib/trip.svelte.js';
@@ -136,7 +142,7 @@
   let undo = $state(null), snap = null, undoT = 0;
   const takeSnap = () => (snap = { sel: { ...sel }, days: days.map((d) => ({ ...d })), manual });
   const offer = (text) => { undo = text; clearTimeout(undoT); undoT = setTimeout(() => (undo = null), 7000); };
-  function clearSpot(d, m) { takeSnap(); d[m] = ''; delete d[m + '_side']; days = [...days]; manual = true; offer(`Emptied ${d.day} ${m}`); }
+  function clearSpot(d, m) { takeSnap(); d[m] = ''; delete d[m + '_side']; delete d[m + '_more']; days = [...days]; manual = true; offer(`Emptied ${d.day} ${m}`); }
   function dropFromPlan(id) { const t = recipeById(id)?.title; takeSnap(); manual = true; toggle(id); days = [...days]; offer(`Took ${t} off this week`); }
   function undoIt() { if (!snap) return; manual = true; sel = snap.sel; days = snap.days; manual = snap.manual; undo = null; snap = null; }
   let manual = $state(!!app.plan.days?.length);   // you placed meals yourself (or a saved plan), so don't reshuffle them
@@ -251,7 +257,7 @@
         any = true; const n = nutritionOf(r);
         if (!n?.ok) { missing++; continue; }
         kcal += n.kcal; protein += n.protein; carbs += n.carbs; fat += n.fat; counted++;
-        const sn = sideOf(d, m) && nutritionOf(sideOf(d, m)); if (sn?.ok) { kcal += sn.kcal; protein += sn.protein; carbs += sn.carbs; fat += sn.fat; }
+        for (const x of [sideOf(d, m), ...moreOf(d, m).map((y) => y.r)]) { const sn = x && nutritionOf(x); if (sn?.ok) { kcal += sn.kcal; protein += sn.protein; carbs += sn.carbs; fat += sn.fat; } }
         if (m !== 'snack' && m !== 'breakfast' && !meetsGoals(r)) offGoal++;
       }
       if (any) withFood++;
@@ -409,7 +415,7 @@
       <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Tap a meal to see the recipe or change it; swipe left to take it off the plan, swipe right to empty just that spot. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
       <div class="week">
         {#each days.slice(shape.from, shape.to + 1) as d, di}
-          {@const dayN = [...shape.meals, ...(shape.snack ? ['snack'] : [])].flatMap((m) => [d[m] ? recipeById(d[m]) : null, sideOf(d, m)]).filter(Boolean).map((r) => nutritionOf(r)).filter((n) => n?.ok)}
+          {@const dayN = [...shape.meals, ...(shape.snack ? ['snack'] : [])].flatMap((m) => [d[m] ? recipeById(d[m]) : null, sideOf(d, m), ...moreOf(d, m).map((x) => x.r)]).filter(Boolean).map((r) => nutritionOf(r)).filter((n) => n?.ok)}
           <div class="wday">
             <div class="wday-name">{d.day.slice(0, 3)}{#if dayN.length}<span class="wday-tot" title="Estimated, one serving of each meal">{dayN.reduce((a, n) => a + n.kcal, 0)} cal<br>{dayN.reduce((a, n) => a + n.protein, 0)}g protein</span>{/if}</div>
             <div class="wslots">
@@ -420,7 +426,7 @@
                 {#if pc}
                   <div class="wslot projslot">
                     <span class="small muted wmeal">{m[0].toUpperCase() + m.slice(1)}</span>
-                    <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><span style="font-size:26px">🛍️</span><span class="grow"><b>{pc.name}</b><br><span class="small muted">Project list: shopped for separately</span></span></span>
+                    <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><span style="font-size:26px">🎉</span><span class="grow"><b>{pc.name}</b><br><span class="small muted">Special meal: its own list</span></span></span>
                     <div class="row" style="gap:6px;margin-top:6px"><button class="ghost small" onclick={() => { openCart(pc.id); go('trip'); }}>Open list</button><button class="quiet small" onclick={() => (slotPick = { day: d.day, meal: m })}>Change</button><button class="quiet small" onclick={() => clearSpot(d, m)}>✕</button></div>
                   </div>
                 {:else}
@@ -448,6 +454,10 @@
                 {:else if r && kind(r) === 'main' && isLight(r) && sideFor(r) && (m === 'lunch' || m === 'dinner')}
                   <div class="wside small"><button class="quiet" style="padding:0" onclick={async () => { d[m + '_side'] = await ensureSide(sideFor(r)); days = [...days]; manual = true; }}>+ Add {SIDES[sideFor(r)].title.toLowerCase()} (light meal)</button></div>
                 {/if}
+                {#each moreOf(d, m) as x (x.v)}
+                  <div class="wside small"><span>+ {x.r ? x.r.title : `🎉 ${x.c.name}`}{#if x.r && nutritionOf(x.r)?.ok} <span class="muted">· {nutritionOf(x.r).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {x.r?.title || x.c.name}" onclick={() => dropMore(d, m, x.v)}>✕</button></div>
+                {/each}
+                {#if d[m]}<div class="wside small"><button class="quiet" style="padding:0" onclick={() => (addTo = { day: d.day, meal: m })}>＋ Add another dish</button></div>{/if}
               {/each}
             </div>
           </div>
@@ -469,13 +479,15 @@
       {@const pv = preview}
       <RecipePreview r={pv.r} where={`${pv.d.day} · ${pv.m}`} onclose={() => (preview = null)} actions={[
         { label: 'Change meal', run: () => { preview = null; slotPick = { day: pv.d.day, meal: pv.m }; } },
-        ...(app.carts.length ? [{ label: '🛍️ Use a project list instead', run: () => { preview = null; slotPick = { day: pv.d.day, meal: pv.m }; } }] : []),
+        { label: '＋ Add another dish', run: () => { preview = null; addTo = { day: pv.d.day, meal: pv.m }; } },
+        ...(app.carts.length ? [{ label: '🎉 Make it a special meal instead', run: () => { preview = null; slotPick = { day: pv.d.day, meal: pv.m }; } }] : []),
         { label: 'Empty this spot', run: () => { preview = null; clearSpot(pv.d, pv.m); } },
         { label: 'Remove from plan', run: () => { preview = null; dropFromPlan(pv.r.id); } },
         { label: 'Done', kind: '', run: () => (preview = null) },
       ]} />
     {/if}
     {#if undo}<div class="undo-bar" role="status"><span>{undo}</span><button class="quiet" onclick={undoIt}>Undo</button></div>{/if}
+    {#if addTo}<AddDish title={`${addTo.day} · ${addTo.meal}`} slot={addTo.meal} exclude={(() => { const d = days.find((x) => x.day === addTo.day); return [d[addTo.meal], d[addTo.meal + '_side'], ...(d[addTo.meal + '_more'] || [])].filter(Boolean); })()} onpick={addMore} onclose={() => (addTo = null)} />{/if}
     {#if slotPick}
       {@const sd = days.find((x) => x.day === slotPick.day)}
       <div class="sheet-back" role="presentation" onclick={() => (slotPick = null)}></div>
@@ -486,11 +498,11 @@
             <Dish {r} size={44} round={8} /><span class="grow"><b>{short(r)}</b><br><span class="small muted">{r.when}{r.cuisine ? ` · ${r.cuisine}` : ''}</span><br><MealFacts {r} compact /></span>
           </button>
         {/each}
-        <p class="small muted" style="margin:10px 0 4px">Or make this meal a project (a party, a potluck, a big dinner) with its own list:</p>
+        <p class="small muted" style="margin:10px 0 4px">Or make it a special meal (a party, a potluck, a big dinner) with its own list:</p>
         {#each app.carts as c (c.id)}
-          <button class="sheet-row" class:on={sd[slotPick.meal] === 'cart:' + c.id} onclick={() => { sd[slotPick.meal] = 'cart:' + c.id; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}><span style="font-size:24px">🛍️</span><span class="grow"><b>{c.name}</b><br><span class="small muted">{c.people ? `${c.people} people · ` : ''}project list</span></span></button>
+          <button class="sheet-row" class:on={sd[slotPick.meal] === 'cart:' + c.id} onclick={() => { sd[slotPick.meal] = 'cart:' + c.id; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}><span style="font-size:24px">🎉</span><span class="grow"><b>{c.name}</b><br><span class="small muted">{c.people ? `${c.people} people · ` : ''}special meal</span></span></button>
         {/each}
-        <button class="sheet-row" onclick={() => { slotPick = null; openCart('new'); go('trip'); }}><span style="font-size:24px">＋</span><span class="grow"><b>New project list</b><br><span class="small muted">Make it, then pick it here</span></span></button>
+        <button class="sheet-row" onclick={() => { ui.cartFor = { start: app.plan.weekOf || '', day: slotPick.day, meal: slotPick.meal }; slotPick = null; openCart('new'); go('trip'); }}><span style="font-size:24px">＋</span><span class="grow"><b>New special meal</b><br><span class="small muted">It goes right on {slotPick.day} {slotPick.meal}</span></span></button>
         <button class="sheet-row" class:on={!sd[slotPick.meal]} onclick={() => { sd[slotPick.meal] = ''; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}><span style="font-size:24px">🍴</span><span class="grow"><b>Eating out / nothing</b></span></button>
       </div>
     {/if}

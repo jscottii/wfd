@@ -8,7 +8,8 @@ export const ui = $state({
   greet: '',
   preview: null,
   addOne: null,
-  pollNew: false,   // open the new-poll form on Plan
+  pollNew: false,
+  cartFor: null,    // { start, day, meal }: a new special meal goes straight onto this spot of the plan   // open the new-poll form on Plan
   focusWeek: '',    // open this future week on Plan (e.g. next week, from the planning reminder)   // a recipe to put on one day of the week
   from: '',   // the page you came from, for the little ← back links   // { r, save? } — a recipe's quick view, from anywhere
 });

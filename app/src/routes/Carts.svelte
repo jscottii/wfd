@@ -2,7 +2,8 @@
   import RecipePicker from '../components/RecipePicker.svelte';
   import OrderBar from '../components/OrderBar.svelte';
   import { untrack, onDestroy } from 'svelte';
-  import { app, createCart, saveCart, archiveCart, cheapestPrice, toast } from '../lib/db.svelte.js';
+  import { app, createCart, saveCart, archiveCart, cheapestPrice, toast, cartSpots, cartToDate, removeDish, updatePantry } from '../lib/db.svelte.js';
+  import { ui } from '../lib/ui.svelte.js';
   import { recipeLines, mergeLines, totals, orderLines, readAmount } from '../lib/carts.js';
   import { parseAdd } from '../lib/pantry.js';
   import { orderInstacart, orderAmazon, copyAndOpen, shareList, STORES_LINKS } from '../lib/order.js';
@@ -12,12 +13,36 @@
   const big = $derived(app.settings.audience === 'group');
   const fmt = (x) => (x == null ? '—' : '$' + Number(x).toFixed(2));
   let openId = $state(cartId), newName = $state(''), newPeople = $state(''), newDate = $state(''), newBudget = $state('');
+  let newMeal = $state('dinner'), whenDate = $state(''), whenMeal = $state('dinner'), placing = $state(false);
   let err = $state(''), busy = $state(''), editing = $state(''), addText = $state(''), saved = $state('');
 
   // a working copy of the open cart, saved a moment after each change
   let cart = $state(null);
   $effect(() => { const id = cartId; untrack(() => { if (id !== openId) openId = id; }); });
   $effect(() => { const id = openId; untrack(() => { flush(); const c = app.carts.find((x) => x.id === id); cart = c ? structuredClone($state.snapshot(c)) : null; last = cart ? JSON.stringify(cart) : ''; }); });
+  // started from a spot on the plan: fill in that date and meal
+  $effect(() => { const f = ui.cartFor; if (!f) return; untrack(() => {
+    const k = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].indexOf(f.day);
+    const mon = f.start ? new Date(f.start + 'T12:00') : (() => { const x = new Date(); x.setHours(12); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; })();
+    mon.setDate(mon.getDate() + Math.max(0, k)); newDate = ymd(mon); newMeal = f.meal;
+  }); });
+  const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const nice = (d) => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  let spots = $derived(cart ? cartSpots(cart.id) : []);
+  $effect(() => { if (cart && !whenDate) untrack(() => (whenDate = cart.event_date || '')); });
+  async function place() {
+    placing = true; err = '';
+    try { const at = await cartToDate(cart.id, whenDate, whenMeal); toast(`✓ ${cart.name} is on ${at.day} ${whenMeal}`); } catch (x) { err = x.message; }
+    placing = false;
+  }
+  async function unplace(sp) { try { await removeDish(sp.start, sp.day, sp.slot, 'cart:' + cart.id); toast(`Took it off ${sp.day} ${sp.slot}`); } catch (x) { err = x.message; } }
+
+  // cook from the pantry: what on this list you already have at home
+  const inPantry = (l) => app.pantry.find((p) => !['low', 'out'].includes(p.level) && (l.item_id ? p.item_id === l.item_id : p.name.toLowerCase() === String(l.name || '').toLowerCase()))
+    || (!l.item_id && app.pantry.find((p) => !['low', 'out'].includes(p.level) && String(l.name || '').toLowerCase().includes(p.name.toLowerCase()) && p.name.length > 3));
+  let haveCount = $derived(cart ? cart.lines.filter((l) => !l.pantry && !l.done && inPantry(l)).length : 0);
+  let fromPantry = $derived(cart ? cart.lines.filter((l) => l.pantry).length : 0);
+  function usePantry() { const n = haveCount; cart.lines.forEach((l) => { if (!l.done && inPantry(l)) l.pantry = true; }); toast(`🥫 Using ${n} ${n === 1 ? 'thing' : 'things'} from your pantry. They're off the shopping list`); }
   let last = '', t = null;
   function flush() { clearTimeout(t); if (!cart) return; const snap = $state.snapshot(cart), js = JSON.stringify(snap); if (js === last) return; last = js; saved = 'Saving…'; saveCart(snap).then(() => (saved = 'Saved ✓')).catch((e) => { err = e.message; saved = ''; }); }
   $effect(() => { if (!cart) return; const js = JSON.stringify($state.snapshot(cart)); untrack(() => { if (js !== last) { clearTimeout(t); t = setTimeout(flush, 500); } }); });
@@ -29,7 +54,12 @@
 
   async function make(e) {
     e.preventDefault(); err = '';
-    try { const c = await createCart({ name: newName, people: newPeople, event_date: newDate, budget: newBudget }); openId = c.id; oncreated?.(c.id); newName = newPeople = newDate = newBudget = ''; } catch (x) { err = x.message; }
+    try {
+      const c = await createCart({ name: newName, people: newPeople, event_date: newDate, budget: newBudget });
+      if (newDate && newMeal) { const at = await cartToDate(c.id, newDate, newMeal); toast(`✓ ${c.name} is on the plan for ${at.day} ${newMeal}`); }
+      ui.cartFor = null; whenDate = newDate;
+      openId = c.id; oncreated?.(c.id); newName = newPeople = newDate = newBudget = '';
+    } catch (x) { err = x.message; }
   }
   function rebuild() {
     const people = Number(cart.people) || 0;
@@ -58,22 +88,26 @@
     } catch (x) { err = x.message; }
     busy = '';
   }
-  async function done() { flush(); try { await archiveCart(cart.id); openId = ''; oncreated?.('home'); toast('✓ List archived'); } catch (x) { err = x.message; } }
+  async function done() {
+    const used = cart.lines.filter((l) => l.pantry).map((l) => inPantry(l)).filter(Boolean);
+    if (used.length && confirm(`Did you cook it? Mark the ${used.length} pantry ${used.length === 1 ? 'item' : 'items'} you used as running low?`)) await Promise.all([...new Set(used)].map((p) => updatePantry(p.id, { level: 'low' }))).catch(() => {});
+    flush(); try { await archiveCart(cart.id); openId = ''; oncreated?.('home'); toast('✓ List archived'); } catch (x) { err = x.message; } }
 </script>
 
 <div>
   {#if err}<div class="err">⚠️ {err}</div>{/if}
   {#if !openId || !cart}
     <form class="card" onsubmit={make}>
-      <h3>Name your project list</h3>
-      <p class="small muted" style="margin-top:0">A birthday dinner, Thanksgiving, chili for youth group. Separate from your weekly plan, with its own list and total.</p>
+      <h3>Name your special meal</h3>
+      <p class="small muted" style="margin-top:0">A birthday dinner, Thanksgiving, chili for youth group. It gets its own list and total, and shows up on your meal plan on the day you pick.</p>
       <label class="f">Name<input bind:value={newName} placeholder="e.g. Friday chili for youth group" required /></label>
       <div class="grid2">
         <label class="f">How many people?<input type="number" min="1" bind:value={newPeople} placeholder="e.g. 40" /></label>
-        <label class="f">Date (optional)<input type="date" bind:value={newDate} /></label>
+        <label class="f">Date<input type="date" bind:value={newDate} /></label>
+        <label class="f">Which meal?<select bind:value={newMeal}><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option><option value="">Keep it off the plan</option></select></label>
         <label class="f">Budget (optional)<input type="number" min="0" step="1" bind:value={newBudget} placeholder="$" /></label>
       </div>
-      <button type="submit" disabled={!newName.trim()}>Create list</button>
+      <button type="submit" disabled={!newName.trim()}>{newDate && newMeal ? 'Create it and add it to the plan' : 'Create list'}</button>
     </form>
   {:else}
     <div class="card">
@@ -85,6 +119,15 @@
         <span>People <input type="number" min="1" style="width:70px;padding:4px" value={cart.people || ''} onchange={(e) => setPeople(e.currentTarget.value)} /></span>
         <span>Date <input type="date" style="padding:4px" bind:value={cart.event_date} /></span>
         <span>Budget $<input type="number" min="0" style="width:80px;padding:4px" bind:value={cart.budget} /></span>
+      </div>
+
+      <div class="onplan">
+        {#if spots.length}
+          {#each spots as sp}<div class="spread small"><span>📅 On the plan: <b>{nice(sp.date)} {sp.slot}</b></span><button class="quiet small" onclick={() => unplace(sp)}>Take it off</button></div>{/each}
+        {:else}
+          <span class="small"><b>📅 Not on your meal plan yet.</b> Pick a day and it shows up there, next to anything already planned.</span>
+          <div class="row" style="gap:6px;margin-top:6px"><input type="date" style="padding:4px" bind:value={whenDate} /><select style="padding:4px;width:auto" bind:value={whenMeal}><option value="breakfast">Breakfast</option><option value="lunch">Lunch</option><option value="dinner">Dinner</option><option value="snack">Snack</option></select><button class="small" disabled={!whenDate || placing} onclick={place}>{placing ? 'Adding…' : 'Add to plan'}</button></div>
+        {/if}
       </div>
 
       <div class="cartbar" style="position:static">
@@ -106,12 +149,15 @@
       {#if picking}<RecipePicker title="Add a recipe to {cart.name || 'this cart'}" exclude={cart.recipes.map((x) => x.id)} onpick={addRecipe} onclose={() => (picking = false)} />{/if}
 
       <h3 style="margin-top:14px">List</h3>
+      {#if haveCount}<button class="ghost pantrybtn" onclick={usePantry}>🥫 Cook from my pantry: {haveCount} {haveCount === 1 ? 'thing' : 'things'} on this list {haveCount === 1 ? 'is' : 'are'} already at home</button>{/if}
+      {#if fromPantry}<p class="small muted" style="margin:0 0 6px">{fromPantry} from your pantry, not counted in the total.</p>{/if}
       <form class="row" onsubmit={addTyped}><input class="grow" bind:value={addText} placeholder="Add items: 10 lb ground beef, 4 cans beans, paper plates" /><button type="submit" class="ghost" disabled={!addText.trim()}>Add</button></form>
       {#each cart.lines as l (l.key)}
-        <label class="check" style:opacity={l.done ? 0.5 : 1}>
+        <label class="check" style:opacity={l.done || l.pantry ? 0.55 : 1}>
           <input type="checkbox" bind:checked={l.done} />
           <span class="grow"><b style:text-decoration={l.done ? 'line-through' : ''}>{l.name}</b>
             <span class="small muted">{l.unit === 'pack' ? `${l.qty} × ${l.size || 'pack'}` : `${l.qty} ${l.unit}`}</span><br>
+            {#if l.pantry}<span class="pill">🥫 from your pantry</span> <button type="button" class="quiet small" style="padding:0 6px" onclick={(e) => { e.preventDefault(); l.pantry = false; }}>Buy it instead</button><br>{:else if !l.done && inPantry(l)}<button type="button" class="quiet small" style="padding:0 6px" onclick={(e) => { e.preventDefault(); l.pantry = true; }}>🥫 Use mine from the pantry</button><br>{/if}
             <span class="small">{fmt(l.total)}{l.unit_price && l.qty !== 1 ? ` · ${fmt(l.unit_price)}/${l.unit === 'pack' ? 'pack' : l.unit}` : ''}{l.est && l.total != null ? ' (estimate)' : ''}{big && l.recipes?.length ? ` · for ${l.recipes.join(', ')}` : ''}</span>
             <button type="button" class="quiet" style="padding:0 6px" onclick={(e) => { e.preventDefault(); editing = editing === l.key ? '' : l.key; }}>Edit</button>
             <button type="button" class="quiet" style="padding:0 6px" onclick={(e) => { e.preventDefault(); cart.lines = cart.lines.filter((x) => x !== l); }}>Remove</button></span>
@@ -125,7 +171,12 @@
       {#if cart.lines.some((l) => !l.done)}
         <OrderBar title={`WFD · ${cart.name}`} lines={orderLines(cart.lines.filter((l) => !l.done))} {go} />
       {/if}
-      <div class="row" style="margin-top:12px"><button class="quiet" onclick={done}>Finished, archive this cart</button></div>
+      <div class="row" style="margin-top:12px"><button class="quiet" onclick={done}>Done with it, archive this list</button></div>
     </div>
   {/if}
 </div>
+
+<style>
+  .onplan { background: var(--soft, #f3f6fb); border-radius: 10px; padding: 10px; margin: 6px 0 10px; }
+  .pantrybtn { width: 100%; margin: 0 0 8px; white-space: normal; text-align: left; }
+</style>

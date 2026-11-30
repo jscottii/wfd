@@ -5,6 +5,12 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.37.0 - Nov 29, 2026
+- A meal can have more than one dish now. Tap "＋ Add another dish" under any meal on Plan or in the day view to add a side, a salad or a second main. Extras count toward the shopping list and the calorie totals, and you can take any one out with ✕.
+- "Project lists" are now called special meals, and they're easier to put on the plan. When you make one, pick the date and meal and it goes right on the plan, next to whatever's already there. An open special meal shows where it is on the plan, or lets you add it from there.
+- Cook a special meal from your pantry. If things on its list are already at home, one tap takes them off the list and out of the total. When you're done, WFD can mark what you used as running low.
+- A blue bar at the top tells you when there's a newer version of WFD than the one you have, with an Update button.
+
 ## 1.36.0 - Nov 29, 2026
 - New "Fill in package sizes" button on Pantry for things you added before sizes were a thing. Older barcode scans already saved the label size (like "15 oz (425 g)"), so those get their real size back as "1 can (15 oz)". Items with no amount get a typical size for that food, which you can tap to fix. Anything you typed an amount for yourself is left alone.
 

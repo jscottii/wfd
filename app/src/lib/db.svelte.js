@@ -576,7 +576,7 @@ export async function savePlan({ household, shape, days, selected, startNewWeek,
   if (error) fail(error);
   app.plan = plan;
   const on = new Set(selected || []);
-  days.forEach((d) => ['breakfast', 'lunch', 'dinner', 'snack'].forEach((s) => { if (d[s]) on.add(d[s]); if (d[s + '_side']) on.add(d[s + '_side']); }));
+  days.forEach((d) => ['breakfast', 'lunch', 'dinner', 'snack'].forEach((s) => { if (d[s]) on.add(d[s]); if (d[s + '_side']) on.add(d[s + '_side']); (d[s + '_more'] || []).forEach((x) => on.add(x)); }));
   const toOn = app.recipes.filter((r) => on.has(r.id) && !r.active).map((r) => r.id);
   const toOff = app.recipes.filter((r) => !on.has(r.id) && r.active).map((r) => r.id);
   if (toOn.length) await sb.from('recipes').update({ active: true }).in('id', toOn);
@@ -618,7 +618,7 @@ export async function setDayMeal(start, dayName, slot, value) {
   const thisMon = isoMonday();
   const hh = Number(app.plan.household) || Number(app.settings.householdSize) || 3;
   const blank = () => WEEKDAYS.map((d) => ({ day: d, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }));
-  const put = (days) => { const list = (days?.length ? days : blank()).map((d) => ({ ...d })); let x = list.find((d) => d.day === dayName); if (!x) { x = { day: dayName, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }; list.push(x); } x[slot] = value; delete x[slot + '_side']; return list; };
+  const put = (days) => { const list = (days?.length ? days : blank()).map((d) => ({ ...d })); let x = list.find((d) => d.day === dayName); if (!x) { x = { day: dayName, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }; list.push(x); } x[slot] = value; delete x[slot + '_side']; if (!value) delete x[slot + '_more']; return list; };
   if (start === (app.plan.weekOf || thisMon)) {
     const days = put(app.plan.days);
     const on = app.recipes.filter((r) => r.active).map((r) => r.id);
@@ -630,6 +630,58 @@ export async function setDayMeal(start, dayName, slot, value) {
     await saveWeek({ ...wk, days, selected });
   }
   track('day_meal_set', { slot });
+}
+/** The plan for the week that starts on this Monday: the current plan or an upcoming week (or null). */
+export function planForWeek(start) {
+  return start === (app.plan.weekOf || isoMonday()) ? app.plan : app.weeks.find((w) => w.start === start) || null;
+}
+/** Every dish in one meal: the main, its side, then any extras. Values are recipe ids or "cart:<id>". */
+export const dishesIn = (day, slot) => [day?.[slot], day?.[slot + '_side'], ...(day?.[slot + '_more'] || [])].filter(Boolean);
+/** Add a dish to a meal without replacing what's there. An empty meal just gets it as the main dish. */
+export async function addDish(start, dayName, slot, value) {
+  const day = planForWeek(start)?.days?.find((d) => d.day === dayName);
+  if (!day?.[slot]) return setDayMeal(start, dayName, slot, value);
+  if (dishesIn(day, slot).includes(value)) return;
+  return editDay(start, dayName, (x) => { x[slot + '_more'] = [...(x[slot + '_more'] || []), value]; }, value);
+}
+/** Take one dish back out of a meal. Removing the main moves the next dish up. */
+export async function removeDish(start, dayName, slot, value) {
+  return editDay(start, dayName, (x) => {
+    const more = (x[slot + '_more'] || []).filter((v) => v !== value);
+    if (x[slot + '_side'] === value) delete x[slot + '_side'];
+    if (x[slot] === value) { x[slot] = more.shift() || ''; delete x[slot + '_side']; }
+    if (more.length) x[slot + '_more'] = more; else delete x[slot + '_more'];
+  });
+}
+async function editDay(start, dayName, fn, adding = '') {
+  const hh = Number(app.plan.household) || Number(app.settings.householdSize) || 3;
+  const blank = () => WEEKDAYS.map((d) => ({ day: d, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }));
+  const put = (days) => { const list = (days?.length ? days : blank()).map((d) => ({ ...d })); let x = list.find((d) => d.day === dayName); if (!x) { x = { day: dayName, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }; list.push(x); } fn(x); return list; };
+  const isRecipe = adding && !String(adding).startsWith('cart:');
+  if (start === (app.plan.weekOf || isoMonday())) {
+    const on = app.recipes.filter((r) => r.active).map((r) => r.id);
+    await savePlan({ household: app.plan.household || hh, days: put(app.plan.days), selected: isRecipe ? [...on, adding] : on });
+  } else {
+    const wk = app.weeks.find((w) => w.start === start) || { start, household: hh, days: [], selected: [] };
+    await saveWeek({ ...wk, days: put(wk.days), selected: [...new Set([...(wk.selected || []), ...(isRecipe ? [adding] : [])])] });
+  }
+}
+/** Where a special-meal list sits on the plan: [{ start, day, slot, date }]. */
+export function cartSpots(cartId) {
+  const v = 'cart:' + cartId, out = [];
+  const weeks = [{ start: app.plan.weekOf || isoMonday(), days: app.plan.days || [] }, ...app.weeks.filter((w) => w.start !== (app.plan.weekOf || isoMonday()))];
+  for (const w of weeks) for (const d of w.days || []) for (const s of ['breakfast', 'lunch', 'dinner', 'snack']) {
+    if (dishesIn(d, s).includes(v)) { const k = WEEKDAYS.indexOf(d.day); const dt = new Date(w.start + 'T12:00'); dt.setDate(dt.getDate() + Math.max(0, k)); out.push({ start: w.start, day: d.day, slot: s, date: dt }); }
+  }
+  return out.sort((a, b) => a.date - b.date);
+}
+/** Put a special-meal list on a date's meal ("2026-12-05", "dinner"), next to anything already planned. */
+export async function cartToDate(cartId, dateIso, slot) {
+  const d = new Date(dateIso + 'T12:00'), k = (d.getDay() + 6) % 7;
+  const mon = new Date(d); mon.setDate(d.getDate() - k);
+  const start = `${mon.getFullYear()}-${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+  await addDish(start, WEEKDAYS[k], slot, 'cart:' + cartId);
+  return { start, day: WEEKDAYS[k] };
 }
 // ── suggestions: someone in the house suggests a meal for a day and meal of the week; others upvote it ──
 /** This week's suggestions: [{ id, rid, day, slot, by: { id, name }, votes: [{ id, name }], at }] */
@@ -719,8 +771,8 @@ export async function setRecipeActive(id, active) {
   const { error } = await sb.from('recipes').update({ active }).eq('id', id);
   if (error) fail(error);
   const r = recipeById(id); if (r) r.active = active;
-  if (!active && app.plan.days.some((d) => ['breakfast', 'lunch', 'dinner', 'snack'].some((s) => d[s] === id || d[s + '_side'] === id))) {
-    const days = app.plan.days.map((d) => { const x = { ...d }; ['breakfast', 'lunch', 'dinner', 'snack'].forEach((s) => { if (x[s] === id) { x[s] = ''; delete x[s + '_side']; } if (x[s + '_side'] === id) delete x[s + '_side']; }); return x; });
+  if (!active && app.plan.days.some((d) => ['breakfast', 'lunch', 'dinner', 'snack'].some((s) => d[s] === id || d[s + '_side'] === id || (d[s + '_more'] || []).includes(id)))) {
+    const days = app.plan.days.map((d) => { const x = { ...d }; ['breakfast', 'lunch', 'dinner', 'snack'].forEach((s) => { if (x[s] === id) { x[s] = ''; delete x[s + '_side']; } if (x[s + '_side'] === id) delete x[s + '_side']; if (x[s + '_more']) x[s + '_more'] = x[s + '_more'].filter((v) => v !== id); }); return x; });
     await savePlan({ household: app.plan.household, days, selected: app.recipes.filter((q) => q.active).map((q) => q.id) });
   }
 }

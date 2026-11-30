@@ -62,9 +62,10 @@ export function mergeLines(oldLines, fresh) {
 }
 
 export function totals(lines) {
+  lines = lines.filter((l) => !l.pantry);   // using what you already have: nothing to buy
   const sum = (ls) => r2(ls.reduce((a, l) => a + (Number(l.total) || 0), 0));
   return { inCart: sum(lines.filter((l) => l.done)), left: sum(lines.filter((l) => !l.done)), all: sum(lines), done: lines.filter((l) => l.done).length, count: lines.length, unpriced: lines.filter((l) => l.total == null).length };
 }
 
 /** Lines in the shape the ordering buttons take. */
-export const orderLines = (lines) => lines.filter((l) => !l.done).map((l) => ({ id: l.item_id || l.key, name: l.name, search: l.name.replace(/^[\d½¼¾⅓⅔./\s]+(lb|oz|cups?|tbsp|tsp|cans?|g|kg)?\s*/i, ''), count: l.unit === 'pack' || l.unit === 'each' ? Math.max(1, Math.round(l.qty)) : 1, qty: l.unit === 'pack' || l.unit === 'each' ? l.size : `${l.qty} ${l.unit}`, cat: 'List' }));
+export const orderLines = (lines) => lines.filter((l) => !l.done && !l.pantry).map((l) => ({ id: l.item_id || l.key, name: l.name, search: l.name.replace(/^[\d½¼¾⅓⅔./\s]+(lb|oz|cups?|tbsp|tsp|cans?|g|kg)?\s*/i, ''), count: l.unit === 'pack' || l.unit === 'each' ? Math.max(1, Math.round(l.qty)) : 1, qty: l.unit === 'pack' || l.unit === 'each' ? l.size : `${l.qty} ${l.unit}`, cat: 'List' }));

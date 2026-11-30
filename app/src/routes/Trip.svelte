@@ -89,7 +89,7 @@
   <Hello page="trip" />
   {#if !hideInstall && !install.installed}<div style="position:relative"><InstallApp compact /><button class="quiet small" style="position:absolute;right:4px;bottom:2px" onclick={() => { hideInstall = true; localStorage.setItem('mp-hide-install', '1'); }}>Not now</button></div>{/if}
   {#if ui.cart !== 'home'}
-    <div class="spread"><h1>{ui.cart === 'new' ? 'New project list' : app.carts.find((c) => c.id === ui.cart)?.name || 'Project list'}</h1><button class="quiet" onclick={() => openCart('home')}>🏠 Home list</button></div>
+    <div class="spread"><h1>{ui.cart === 'new' ? 'New special meal' : app.carts.find((c) => c.id === ui.cart)?.name || 'Special meal'}</h1><button class="quiet" onclick={() => openCart('home')}>🏠 Home list</button></div>
     <Carts {go} cartId={ui.cart === 'new' ? '' : ui.cart} oncreated={(id) => openCart(id)} />
   {:else}
   <div class="spread"><h1>{weekLabel} week's list</h1><button class="quiet" onclick={() => (ui.receipt = true)}>🧾 Scan receipt</button></div>

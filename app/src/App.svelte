@@ -31,6 +31,7 @@
   import AddOne from './components/AddOne.svelte';
   import ActionFab from './components/ActionFab.svelte';
   import WhatsNew from './components/WhatsNew.svelte';
+  import UpdateBanner from './components/UpdateBanner.svelte';
   // after an update, once: what changed (first-ever open just records the version)
   let showNew = $state((() => { try { let v = localStorage.getItem('wfd-seen-version'); if (!v) { const existing = Object.keys(localStorage).some((k) => /^mp-|auth-token/.test(k)); if (!existing) { localStorage.setItem('wfd-seen-version', __APP_VERSION__); return false; } v = '1.4.1'; localStorage.setItem('wfd-seen-version', v); } return v !== __APP_VERSION__; } catch { return false; } })());
   if (typeof window !== 'undefined') window.addEventListener('wfd-whats-new', () => (showAllNew = true));
@@ -157,6 +158,7 @@
     </div>
   </div>
 {/if}
+<UpdateBanner />
 {#if (showNew || showAllNew) && app.ready && app.session && !showOnboard && !showWelcome}<WhatsNew all={showAllNew} onclose={() => { showNew = false; showAllNew = false; }} />{/if}
 {#if showWelcome}<Welcome onclose={() => { showWelcome = false; welcomeDone = true; }} />{/if}
 {#if showOnboard && !showWelcome}<Onboarding {go} onclose={() => { showOnboard = false; onboardDismissed = true; }} />{/if}

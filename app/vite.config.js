@@ -6,6 +6,9 @@ import { SITE_URL } from './site.config.js';
 import { landingHtml, landingCss, publicFiles } from './site/build.js';
 const site = new URL(SITE_URL);
 const BASE = site.pathname.endsWith('/') ? site.pathname : site.pathname + '/';
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+// version.json: the app checks it to tell people on an older copy that there's an update
+const versionFile = () => ({ name: 'version-file', apply: 'build', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version: pkg.version, built: new Date().toISOString() }) + '\n' }); } });
 // on your own domain, GitHub Pages needs a CNAME file naming it
 const cname = () => ({ name: 'cname', apply: 'build', generateBundle() { if (!/github\.io$/.test(site.hostname)) this.emitFile({ type: 'asset', fileName: 'CNAME', source: site.hostname + '\n' }); } });
 // AdSense's site check looks for its script in the page <head> (web only: ads inside the phone app are AdMob's job)
@@ -23,7 +26,6 @@ const publicSite = () => ({
     .replace('<div id="app"></div>', `<style>${landingCss()}</style>\n    ${landingHtml()}\n    <div id="app"></div>`),
   generateBundle() { for (const [fileName, source] of publicFiles({ site: SITE_URL, ads: { client: ADSENSE_CLIENT, slot: ADSENSE_APPROVED ? ADSENSE_SLOT : '' } })) this.emitFile({ type: 'asset', fileName, source }); },
 });
-const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
 const built = new Date().toISOString().slice(0, 10);
 // the newest changelog entries, for the in-app "What's new" screen
 const changelog = readFileSync(new URL('./CHANGELOG.md', import.meta.url), 'utf8').split(/^## /m).slice(1, 9).map((sec) => {
@@ -40,6 +42,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     svelte(),
     mode !== 'native' && cname(),
+    mode !== 'native' && versionFile(),
     mode !== 'native' && adsense(),
     mode !== 'native' && adsTxt(),
     mode !== 'native' && publicSite(),

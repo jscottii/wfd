@@ -308,6 +308,10 @@ function planPortions(plan, recipes) {
       var id = d[s]; if (!id) return;
       (out[id] = out[id] || { portions: 0, scale: 1 }).portions += ppl;
     });
+    // more dishes in the same meal ("tacos + rice + beans")
+    PLAN_SLOTS.forEach(function (s) {
+      (d[s + '_more'] || []).forEach(function (id) { if (!id || String(id).indexOf('cart:') === 0) return; (out[id] = out[id] || { portions: 0, scale: 1 }).portions += ppl; });
+    });
   });
   Object.keys(out).forEach(function (id) {
     out[id].scale = sv[id] ? Math.round(out[id].portions / sv[id] * 100) / 100 : 1;

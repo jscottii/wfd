@@ -102,7 +102,7 @@ export function placeRecipes(grid, byKind, meals, snack, repeat = 2) {
       }
     }
   };
-  grid.forEach((d) => { ['breakfast', 'lunch', 'dinner', 'snack'].forEach((m) => { d[m] = ''; delete d[m + '_side']; }); });
+  grid.forEach((d) => { ['breakfast', 'lunch', 'dinner', 'snack'].forEach((m) => { d[m] = ''; delete d[m + '_side']; delete d[m + '_more']; }); });
   fill(mainSlots(grid, meals), byKind.main || []);
   if (meals.includes('breakfast')) fill(daySlots(grid, 'breakfast'), byKind.breakfast || []);
   if (snack) fill(daySlots(grid, 'snack'), byKind.snack || []);

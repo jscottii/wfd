@@ -1,6 +1,7 @@
 <script>
   // One day's meals, from the calendar. Swipe left for the next day, right for the day before (or use the arrows).
-  import { app, recipeById, setDayMeal, toast } from '../lib/db.svelte.js';
+  import { app, recipeById, setDayMeal, addDish, removeDish, dishesIn, toast } from '../lib/db.svelte.js';
+  import AddDish from './AddDish.svelte';
   import { ui, openCart } from '../lib/ui.svelte.js';
   import { swipe } from '../lib/swipe.js';
   import Dish from './Dish.svelte';
@@ -20,8 +21,9 @@
     const day = plan?.days?.find((x) => x.day === name) || null;
     const meals = ['breakfast', 'lunch', 'dinner', 'snack'].map((m) => {
       const v = day?.[m] || '';
-      const cart = String(v).startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Project list' } : null;
-      return { m, r: !cart && v ? recipeById(v) : null, side: day?.[m + '_side'] ? recipeById(day[m + '_side']) : null, cart };
+      const cart = String(v).startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Special meal' } : null;
+      const more = (day?.[m + '_more'] || []).map((x) => (String(x).startsWith('cart:') ? { v: x, c: app.carts.find((c) => c.id === x.slice(5)) } : { v: x, r: recipeById(x) })).filter((x) => x.r || x.c);
+      return { m, r: !cart && v ? recipeById(v) : null, side: day?.[m + '_side'] ? recipeById(day[m + '_side']) : null, cart, more, all: dishesIn(day, m) };
     }).filter((x) => x.r || x.cart || ['lunch', 'dinner'].includes(x.m));
     return { d, start, name, planned: !!plan, meals, people: day?.people };
   });
@@ -36,6 +38,12 @@
     const list = app.recipes.filter(fits);
     return [...list.filter((r) => r.active), ...list.filter((r) => !r.active)].slice(0, 40);
   });
+  let adding = $state('');
+  async function addIt(value) {
+    const m = adding; adding = '';
+    try { await addDish(info.start, info.name, m, value); toast(`✓ Added to ${info.name} ${m}`); } catch (e) { toast(e.message); }
+  }
+  async function dropIt(m, value) { try { await removeDish(info.start, info.name, m, value); } catch (e) { toast(e.message); } }
   async function setMeal(value) {
     busy = true;
     try { await setDayMeal(info.start, info.name, editing, value); toast(value ? `✓ ${info.name} ${editing} changed` : `✓ ${info.name} ${editing} cleared`); editing = ''; q = ''; }
@@ -68,10 +76,14 @@
             <span class="grow"><b>{x.r.title}</b>{#if x.side}<br><span class="small muted">+ {x.side.title}</span>{/if}<br><MealFacts r={x.r} compact /></span>
           </button>
         {:else if x.cart}
-          <button class="drow" onclick={() => { openCart(x.cart.id); go?.('trip'); }}><span style="font-size:40px">🛍️</span><span class="grow"><b>{x.cart.name}</b><br><span class="small muted">Project list</span></span></button>
+          <button class="drow" onclick={() => { openCart(x.cart.id); go?.('trip'); }}><span style="font-size:40px">🛍️</span><span class="grow"><b>{x.cart.name}</b><br><span class="small muted">Special meal · tap for its list</span></span></button>
         {:else}
           <span class="small muted" style="padding:10px 0;display:block">Nothing planned</span>
         {/if}
+        {#each x.more as y (y.v)}
+          <div class="dmore"><span class="grow">{#if y.r}<button class="quiet" style="padding:0;text-align:left" onclick={() => (ui.preview = { r: y.r })}>+ {y.r.title}</button>{:else}<button class="quiet" style="padding:0;text-align:left" onclick={() => { openCart(y.c.id); go?.('trip'); }}>+ 🎉 {y.c.name}</button>{/if}</span><button class="quiet small" aria-label="Remove" onclick={() => dropIt(x.m, y.v)}>✕</button></div>
+        {/each}
+        {#if x.r || x.cart}<button class="quiet small" style="padding:2px 0" onclick={() => (adding = x.m)}>＋ Add another dish</button>{/if}
       </div>
     {/each}
   </div>
@@ -84,11 +96,12 @@
         <button class="sheet-row" disabled={busy} onclick={() => setMeal(r.id)}><Dish {r} size={40} round={8} open={false} /><span class="grow"><b>{r.title}</b>{#if r.active}<br><span class="small muted">In this week's picks</span>{/if}</span></button>
       {/each}
       {#each app.carts as c (c.id)}
-        <button class="sheet-row" disabled={busy} onclick={() => setMeal('cart:' + c.id)}><span style="font-size:24px">🛍️</span><span class="grow"><b>{c.name}</b><br><span class="small muted">Project list</span></span></button>
+        <button class="sheet-row" disabled={busy} onclick={() => setMeal('cart:' + c.id)}><span style="font-size:24px">🎉</span><span class="grow"><b>{c.name}</b><br><span class="small muted">Special meal</span></span></button>
       {/each}
       <button class="sheet-row" disabled={busy} onclick={() => setMeal('')}><span style="font-size:24px">🍴</span><span class="grow"><b>Eating out / nothing</b></span></button>
     </div>
   {/if}
+  {#if adding}<AddDish title={`${info.name} · ${adding}`} slot={adding} exclude={info.meals.find((x) => x.m === adding)?.all || []} onpick={addIt} onclose={() => (adding = '')} />{/if}
   <p class="small muted" style="text-align:center;margin:8px 0">Swipe left or right for the next or previous day.</p>
   <button class="ghost" style="width:100%" onclick={() => onweek(info.start, info.start === (app.plan.weekOf || thisMon))}>✏️ {info.planned ? 'Change' : 'Plan'} the week of {parse(info.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</button>
 </div>
@@ -102,4 +115,5 @@
   .dm { display: block; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; font-size: 12px; }
   .drow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; color: var(--ink); padding: 6px 0; font-weight: 400; }
   .drow b { font-size: 17px; }
+  .dmore { display: flex; align-items: center; gap: 6px; padding: 2px 0 2px 76px; }
 </style>
