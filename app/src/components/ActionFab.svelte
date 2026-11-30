@@ -21,20 +21,24 @@
     ahead: ['ahead', '📅', 'Plan ahead'],
     staple: ['staple', '⭐', 'Edit staples', 'trip'],
     newcart: ['newcart', '🛍️', 'New shopping cart'],
+    scancart: ['scancart', '🏷️', 'Scan into cart', 'trip'],
     soon: ['soon', '⏰', 'Use what expires soon', 'plan'],
   };
-  // at most three, and only what fits the page you're on
+  // a few at most (four on the shopping list), and only what fits the page you're on
   const BY_PAGE = {
     plan: ['pick', 'recipe', 'newcart'],
-    trip: ['list', 'staple', 'lists'],
+    trip: ['list', 'scancart', 'staple', 'lists'],
     pantry: ['pantry', 'scan', 'soon'],
     recipes: ['recipe', 'find', 'write'],
     prep: ['list'],
     more: ['list', 'pantry', 'recipe'],
     prices: ['list'],
   };
-  const LIST_MODE = { trip: ['list', 'staple', 'lists'], pantry: ['pantry', 'scan', 'list'], more: ['list', 'pantry'], prices: ['list', 'lists'] };
-  let items = $derived(((listOnly() ? LIST_MODE : BY_PAGE)[page] || ['list']).map((k) => A[k]).filter((a) => !(isGuest() && (a[0] === 'pantry' || a[0] === 'scan'))));
+  const LIST_MODE = { trip: ['list', 'scancart', 'staple', 'lists'], pantry: ['pantry', 'scan', 'list'], more: ['list', 'pantry'], prices: ['list', 'lists'] };
+  let items = $derived.by(() => {
+    const xs = ((listOnly() ? LIST_MODE : BY_PAGE)[page] || ['list']).map((k) => A[k]).filter((a) => !(isGuest() && (a[0] === 'pantry' || a[0] === 'scan')));
+    return xs.length > 3 ? xs.map((a) => (a[0] === 'list' ? [a[0], a[1], 'Add to list', a[3]] : a)) : xs;   // four in the arc: shorter labels so they fit
+  });
 
   function run([id, , , where]) {
     open = false;
@@ -48,7 +52,7 @@
   }
   // a little arc above the button
   const pos = (i, n) => {
-    const t = n === 1 ? 0.5 : i / (n - 1), a = wide.matches ? Math.PI / 2 + t * Math.PI / 2 : Math.PI * (0.83 - 0.66 * t), r = 116;
+    const t = n === 1 ? 0.5 : i / (n - 1), a = wide.matches ? Math.PI / 2 + t * Math.PI / 2 : n > 3 ? Math.PI * (0.86 - 0.72 * t) : Math.PI * (0.83 - 0.66 * t), r = n > 3 ? 132 : 116;
     return `--x:${Math.round(Math.cos(a) * r)}px;--y:${-Math.round(Math.sin(a) * r) - 28}px;--d:${i * 30}ms`;
   };
   async function addToList(e) {

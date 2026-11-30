@@ -60,6 +60,7 @@
   let editing = $state('');
   let picOf = $state(null);
   let scanCart = $state(false);   // scanning barcodes straight into the cart
+  $effect(() => { if (ui.act === 'scancart') { ui.act = ''; scanCart = true; } });
   // Costco left out of the trip: say why, with a one-tap fix
   let costco = $derived(app.stores.find((x) => x.bulk));
   let costcoWhy = $derived.by(() => {

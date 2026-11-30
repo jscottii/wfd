@@ -1,6 +1,6 @@
 <script>
   import { onDestroy, onMount, untrack } from 'svelte';
-  import { app, addPantry, callProxy, toast, track, addExtras, setHave, editPurchase, itemById, storeById } from '../lib/db.svelte.js';
+  import { app, addPantry, updatePantry, callProxy, toast, track, addExtras, setHave, editPurchase, itemById, storeById } from '../lib/db.svelte.js';
   import { matchItem } from '../lib/pantry.js';
   import { CONTAINERS, SIZE_UNITS, joinContainer } from '../lib/units.js';
   import { sizeOf as sizeOfLib, containerOf } from '../lib/packsize.js';
@@ -175,7 +175,11 @@
         const total = each == null ? null : Math.round(each * qty * 100) / 100;
         if (!it.have) await setHave([it.id], true, cartStore, { [it.id]: total });
         const p = app.purchases.find((x) => x.item_id === it.id && x.store_id === cartStore);
-        if (each != null || qty !== 1) await editPurchase(p, { qty, unit: 'each', unit_price: each, total }, it, cartStore);
+        if (each != null || qty !== 1) await editPurchase(p, { qty, unit: f.container && CONTAINERS.includes(f.container) ? f.container : 'each', unit_price: each, total }, it, cartStore);
+        // what you bought goes in the pantry with its real size: "1 box (3 × 0.5 gal)"
+        const amount = f.container && f.size ? joinContainer(qty, f.container, f.size, f.sizeUnit, f.inner) : '';
+        const row = app.pantry.find((x) => x.item_id === it.id);
+        if (amount && row) await updatePantry(row.id, { amount, ...(f.code ? { barcode: f.code } : {}) }).catch(() => updatePantry(row.id, { amount }));
       }
       toast(`🛒 ${rows.length} in your cart at ${storeById(cartStore)?.short || 'the store'}`); track('cart_scan', { items: rows.length });
       found = []; stopCamera(); onclose();
@@ -245,7 +249,8 @@
                 {@const it = itemFor(f)}
                 <div class="small {it ? '' : 'muted'}" style="margin-top:2px">{it ? (it.have ? `✓ Already in your cart: ${it.name}` : `On your list: ${it.name}`) : 'Not on your list. It gets added.'}</div>
                 <div class="pk"><span class="small muted">$</span><input type="number" min="0" step="0.01" inputmode="decimal" placeholder={(() => { const it = itemFor(f); const k = it && Object.values(app.prices[it.id] || {}).filter((e) => e?.price > 0 && !e.notFound).map((e) => e.price); return k?.length ? Math.min(...k).toFixed(2) : "price"; })()} aria-label="Price of each" value={f.price ?? ''} oninput={(e) => { f.price = e.currentTarget.value === '' ? null : Number(e.currentTarget.value); f.priceTyped = true; }} style="width:5.5em" /><span class="small muted">each{f.price > 0 && (f.count || 1) !== 1 ? ` · ${money(f.price * (f.count || 1))}` : ''}</span></div>
-              {:else if !f.looking && f.code}
+              {/if}
+              {#if !f.looking && f.code}
                 <div class="pk">
                   <select bind:value={f.container} aria-label="What it comes in">{#each CONTAINERS as c}<option value={c}>{c}</option>{/each}</select>
                   <span class="small muted">of</span>
