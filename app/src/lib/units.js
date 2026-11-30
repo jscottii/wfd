@@ -48,14 +48,16 @@ export function splitAmount(str, mode = 'imperial') {
 }
 
 export const CONTAINERS = ['can', 'jar', 'bag', 'box', 'bottle', 'pack', 'carton', 'tub'];
-export const SIZE_UNITS = { imperial: ['oz', 'fl oz', 'lb', 'ct'], metric: ['g', 'ml', 'kg', 'L', 'ct'] };
-/** "2 can (15 oz)" → { n: 2, unit: 'can', size: 15, sizeUnit: 'oz' } */
+export const SIZE_UNITS = { imperial: ['oz', 'fl oz', 'lb', 'gal', 'qt', 'ct'], metric: ['g', 'ml', 'kg', 'L', 'ct'] };
+/** "2 can (15 oz)" → { n: 2, unit: 'can', size: 15, sizeUnit: 'oz', inner: 1 }
+ *  "1 box (3 × 0.5 gal)": a box with three half-gallons inside → inner: 3 */
 export function splitContainer(str, mode = 'imperial') {
-  const m = String(str || '').match(/\(([\d.]+)\s*(fl oz|[a-zA-Z]+)\)/);
+  const m = String(str || '').match(/\((?:(\d+)\s*[×x]\s*)?([\d.]+)\s*(fl oz|[a-zA-Z]+)\)/);
   const base = splitAmount(String(str || '').replace(/\s*\(.*\)/, ''), mode);
-  return { ...base, size: m ? Number(m[1]) : null, sizeUnit: m ? m[2] : SIZE_UNITS[mode][0] };
+  return { ...base, size: m ? Number(m[2]) : null, sizeUnit: m ? m[3] : SIZE_UNITS[mode][0], inner: m?.[1] ? Number(m[1]) : 1 };
 }
-export function joinContainer(n, unit, size, sizeUnit) {
+export function joinContainer(n, unit, size, sizeUnit, inner = 1) {
   if (n === '' || n == null) return '';
-  return CONTAINERS.includes(unit) && size ? `${Number(n)} ${unit} (${Number(size)} ${sizeUnit})` : `${Number(n)} ${unit}`;
+  const k = Math.max(1, Math.round(Number(inner) || 1));
+  return CONTAINERS.includes(unit) && size ? `${Number(n)} ${unit} (${k > 1 ? `${k} × ` : ''}${Number(size)} ${sizeUnit})` : `${Number(n)} ${unit}`;
 }

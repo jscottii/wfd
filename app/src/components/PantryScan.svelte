@@ -1,6 +1,6 @@
 <script>
   import { onDestroy, onMount, untrack } from 'svelte';
-  import { app, addPantry, callProxy, toast, track } from '../lib/db.svelte.js';
+  import { app, addPantry, callProxy, toast, track, addExtras, setHave, editPurchase, itemById, storeById } from '../lib/db.svelte.js';
   import { matchItem } from '../lib/pantry.js';
   import { CONTAINERS, SIZE_UNITS, joinContainer } from '../lib/units.js';
   import { sizeOf as sizeOfLib, containerOf } from '../lib/packsize.js';
@@ -14,7 +14,17 @@
 
   // Fill the pantry with the camera: scan barcodes (free product lookup), or snap a photo of a shelf or the fridge
   // (an AI lists what it sees). Everything lands in a list to check before it's added.
-  let { onclose } = $props();
+  // target 'cart': scanning at the store puts things in your cart instead, with the store, how many and the price
+  let { onclose, target = 'pantry', stores = [], storeId = '' } = $props();
+  const cart = target === 'cart';
+  let cartStore = $state(untrack(() => storeId || stores[0]?.id || ''));
+  const remembered = (code) => { try { return localStorage.getItem('wfd-bc:' + code) || ''; } catch { return ''; } };
+  // which shopping item a scan is: one you matched this barcode to before, else the closest name
+  const itemFor = (f) => (f.code && itemById(remembered(f.code))) || (f.name.trim() ? matchItem(f.name, app.items) : null);
+  const knownPrice = (it, sid) => { const e = it && app.prices[it.id]?.[sid]; return e && e.price > 0 && !e.notFound ? e.price : null; };
+  const money = (n) => (n == null || isNaN(n) ? '' : '$' + Number(n).toFixed(2));
+  // fill in the price you've seen at this store, unless you've typed your own
+  $effect(() => { const sid = cartStore; if (!cart) return; untrack(() => { for (const f of found) if (!f.priceTyped && !f.looking) f.price = knownPrice(itemFor(f), sid); }); });
   let tab = $state('barcode'), found = $state([]), err = $state(''), busy = $state(''), video = $state(null), running = $state(false);
   let controls = null, last = '', lastAt = 0, flash = $state('');
 
@@ -29,7 +39,7 @@
         const j = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(c)}.json?fields=product_name,product_name_en,generic_name,brands,quantity,packaging,packaging_tags,categories_tags`, { signal: ctl.signal }).then((r) => r.json());
         const p = j.product || {};
         const name = (p.product_name_en || p.product_name || p.generic_name || '').trim();
-        if (name) { const sz = sizeOf(p.quantity); return { name: name.replace(/\s+/g, ' '), brand: (p.brands || '').split(',')[0].trim(), amount: (p.quantity || '').replace(/\s+/g, ' ').trim(), container: containerOf({ ...p, product_name: name }), size: sz?.n ?? null, sizeUnit: sz?.u || SIZE_UNITS[mode][0] }; }
+        if (name) { const sz = sizeOf(p.quantity); const inner = Number(String(p.quantity || '').match(/(\d+)\s*[x×]\s*\d/i)?.[1]) || 1; return { inner, name: name.replace(/\s+/g, ' '), brand: (p.brands || '').split(',')[0].trim(), amount: (p.quantity || '').replace(/\s+/g, ' ').trim(), container: containerOf({ ...p, product_name: name }), size: sz?.n ?? null, sizeUnit: sz?.u || SIZE_UNITS[mode][0] }; }
       } catch {} finally { clearTimeout(t); }
     }
     return { name: '', brand: '', amount: '', container: 'pack', size: null, sizeUnit: SIZE_UNITS[mode][0] };
@@ -52,7 +62,10 @@
     const p = await lookup(code);
     // update the row through the list (the list holds its own reactive copy, so changing the original did nothing)
     const row = found.find((f) => f.code === code);
-    if (row) Object.assign(row, p, { looking: false, name: p.name || '' });
+    if (row) {
+      Object.assign(row, p, { looking: false, name: p.name || (cart && itemById(remembered(code))?.name) || '' });
+      if (cart && !row.priceTyped) row.price = knownPrice(itemFor(row), cartStore);
+    }
   }
   // Phones differ a lot here, so: the browser's own barcode reader when it has one (Android Chrome), else ZXing tuned
   // for grocery barcodes; a sharper camera stream with continuous focus; and two fallbacks that always work:
@@ -148,11 +161,33 @@
     busy = '';
   }
 
+  async function addToCart() {
+    const rows = found.filter((f) => f.on && f.name.trim());
+    if (!rows.length || !cartStore) return;
+    busy = 'add';
+    try {
+      for (const f of rows) {
+        let it = itemFor(f);
+        if (!it) { await addExtras(f.name.trim()); it = matchItem(f.name, app.items); }   // not on your list yet: add it
+        if (!it) continue;
+        if (f.code) try { localStorage.setItem('wfd-bc:' + f.code, it.id); } catch {}
+        const qty = f.count || 1, each = f.price === '' || f.price == null ? null : Number(f.price);
+        const total = each == null ? null : Math.round(each * qty * 100) / 100;
+        if (!it.have) await setHave([it.id], true, cartStore, { [it.id]: total });
+        const p = app.purchases.find((x) => x.item_id === it.id && x.store_id === cartStore);
+        if (each != null || qty !== 1) await editPurchase(p, { qty, unit: 'each', unit_price: each, total }, it, cartStore);
+      }
+      toast(`🛒 ${rows.length} in your cart at ${storeById(cartStore)?.short || 'the store'}`); track('cart_scan', { items: rows.length });
+      found = []; stopCamera(); onclose();
+    } catch (x) { err = x.message; }
+    busy = '';
+  }
   async function addAll() {
+    if (cart) return addToCart();
     const rows = found.filter((f) => f.on && f.name.trim()).map((f) => {
       const it = matchItem(f.name, app.items);
       // "2 can (15 oz)": how many, what they come in, and each one's size, so the pantry knows how much you have
-      const amount = f.container ? joinContainer(f.count || 1, f.container, f.size, f.sizeUnit) : (f.count || 1) !== 1 ? `${f.count} × ${f.amount || 'pack'}` : f.amount || '';
+      const amount = f.container ? joinContainer(f.count || 1, f.container, f.size, f.sizeUnit, f.inner) : (f.count || 1) !== 1 ? `${f.count} × ${f.amount || 'pack'}` : f.amount || '';
       return { item_id: it?.id || null, name: it ? it.name : f.name.trim(), amount, ...(f.code ? { barcode: f.code } : {}) };
     });
     if (!rows.length) return;
@@ -165,8 +200,11 @@
 
 <div class="modal-back" role="presentation">
   <div class="modal card nocollapse scan">
-    <div class="spread"><h2 style="margin:0">Add with the camera</h2><button class="quiet" onclick={() => { stopCamera(); onclose(); }} aria-label="Close">✕</button></div>
-    <div class="seg" style="margin:10px 0">
+    <div class="spread"><h2 style="margin:0">{cart ? 'Scan into your cart' : 'Add with the camera'}</h2><button class="quiet" onclick={() => { stopCamera(); onclose(); }} aria-label="Close">✕</button></div>
+    {#if cart}
+      <label class="f" style="margin:10px 0">Store you're at<select bind:value={cartStore}>{#each stores.length ? stores : app.stores.filter((x) => x.enabled !== false) as st (st.id)}<option value={st.id}>{st.short || st.name}</option>{/each}</select></label>
+    {/if}
+    <div class="seg" style="margin:10px 0" class:hide={cart}>
       <button class:on={tab === 'barcode'} onclick={() => (tab = 'barcode')}>▦ Scan barcodes</button>
       <button class:on={tab === 'photo'} onclick={() => (tab = 'photo')}>📸 Photo of shelf or fridge</button>
     </div>
@@ -177,7 +215,7 @@
         <video bind:this={video} playsinline muted autoplay></video>
         {#if !running}<button class="cam-start" onclick={startCamera} disabled={busy === 'cam'}>{#if busy === 'cam'}<span class="spinner"></span>{/if} Start camera</button>{:else}<span class="cam-aim" aria-hidden="true"></span>{/if}
       </div>
-      <p class="small muted" style="margin:6px 0 0">Hold each barcode flat in the box, about a hand's length away. It buzzes when it reads one. Scan the same item twice to count 2.</p>
+      <p class="small muted" style="margin:6px 0 0">Hold each barcode flat in the box, about a hand's length away. It buzzes when it reads one. Scan the same item twice to count 2.{#if cart} Check the price and how many before adding them to your cart.{/if}</p>
       <div class="row" style="gap:6px;margin-top:8px">
         <label class="photo-btn ghostish"><input type="file" accept="image/*" capture="environment" onchange={onBarcodePhoto} hidden />{#if busy === 'bphoto'}<span class="spinner"></span> Reading…{:else}📷 Photo of the barcode{/if}</label>
       </div>
@@ -194,7 +232,7 @@
     {/if}
 
     {#if found.length}
-      <h3 style="margin:14px 0 4px">Found ({found.filter((f) => f.on).length} to add)</h3>
+      <h3 style="margin:14px 0 4px">Found ({found.filter((f) => f.on).length} to add){#if cart && found.some((f) => f.on && f.price > 0)} · {money(found.filter((f) => f.on && f.price > 0).reduce((a, f) => a + f.price * (f.count || 1), 0))}{/if}</h3>
       {#each found as f, i (f.code || f.name + i)}
         <div class="list-row" class:flash={flash && flash === f.code} style="gap:8px">
           <input type="checkbox" style="width:22px;height:22px" bind:checked={f.on} aria-label="Add {f.name || 'item'}" />
@@ -203,10 +241,16 @@
             {:else}
               <input bind:value={f.name} placeholder={f.code ? `Not found (${f.code}). Type its name` : 'Name'} style="padding:6px" />
               <span class="small muted">{f.brand}</span>
-              {#if !f.looking && f.code}
+              {#if cart}
+                {@const it = itemFor(f)}
+                <div class="small {it ? '' : 'muted'}" style="margin-top:2px">{it ? (it.have ? `✓ Already in your cart: ${it.name}` : `On your list: ${it.name}`) : 'Not on your list. It gets added.'}</div>
+                <div class="pk"><span class="small muted">$</span><input type="number" min="0" step="0.01" inputmode="decimal" placeholder={(() => { const it = itemFor(f); const k = it && Object.values(app.prices[it.id] || {}).filter((e) => e?.price > 0 && !e.notFound).map((e) => e.price); return k?.length ? Math.min(...k).toFixed(2) : "price"; })()} aria-label="Price of each" value={f.price ?? ''} oninput={(e) => { f.price = e.currentTarget.value === '' ? null : Number(e.currentTarget.value); f.priceTyped = true; }} style="width:5.5em" /><span class="small muted">each{f.price > 0 && (f.count || 1) !== 1 ? ` · ${money(f.price * (f.count || 1))}` : ''}</span></div>
+              {:else if !f.looking && f.code}
                 <div class="pk">
                   <select bind:value={f.container} aria-label="What it comes in">{#each CONTAINERS as c}<option value={c}>{c}</option>{/each}</select>
                   <span class="small muted">of</span>
+                  <input type="number" min="1" step="1" inputmode="numeric" bind:value={f.inner} placeholder="1" aria-label="How many inside each" title="How many inside, like 3 half-gallons in a box" style="width:2.6em" />
+                  <span class="small muted">×</span>
                   <input type="number" min="0" step="any" inputmode="decimal" bind:value={f.size} placeholder="size" aria-label="Size of each" />
                   <select bind:value={f.sizeUnit} aria-label="Size unit">{#each SIZE_UNITS[mode] as u}<option value={u}>{u}</option>{/each}{#if f.sizeUnit && !SIZE_UNITS[mode].includes(f.sizeUnit)}<option value={f.sizeUnit}>{f.sizeUnit}</option>{/if}</select>
                 </div>
@@ -221,13 +265,14 @@
           </div>
         </div>
       {/each}
-      <div class="row sticky-actions"><button onclick={addAll} disabled={busy === 'add' || !found.some((f) => f.on && f.name.trim())}>{#if busy === 'add'}<span class="spinner"></span>{/if} Add to pantry</button></div>
+      <div class="row sticky-actions"><button onclick={addAll} disabled={busy === 'add' || !found.some((f) => f.on && f.name.trim())}>{#if busy === 'add'}<span class="spinner"></span>{/if} {cart ? 'Add to cart' : 'Add to pantry'}</button></div>
     {/if}
   </div>
 </div>
 
 <style>
   .scan { max-width: 520px; }
+  .hide { display: none; }
   .pk { display: flex; gap: 4px; align-items: center; margin-top: 4px; } .pk select, .pk input { padding: 4px 6px; font-size: 13px; width: auto; } .pk input { width: 4.5em; }
   .flash { animation: fl 1.2s ease-out; } @keyframes fl { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
   .qty { display: flex; align-items: center; gap: 2px; flex: none; } .qty button { padding: 6px 10px; } .qty input { width: 3em; text-align: center; padding: 6px 2px; }

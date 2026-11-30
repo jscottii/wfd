@@ -5,6 +5,10 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.48.0 - Nov 30, 2026
+- Scan into your cart. On the shopping list, tap "▦ Scan into cart" while you shop, pick the store you're at, and scan barcodes. Each one shows what it matches on your list (or that it'll be added), how many, and the price, filled in from what you've paid there before. Change any of it, then Add to cart. The item gets checked off with that store, quantity and price, and next time the price is already known. WFD remembers which list item a barcode goes with.
+- Packs with smaller ones inside. A pantry amount can now say how many are in each box or pack, like 1 box of 3 × 0.5 gal of milk. There's a small box for it next to the size, on the Pantry page and when you scan. Gallons and quarts are size choices now too, and scans that list "3 x 64 fl oz" fill it in for you.
+
 ## 1.47.0 - Nov 30, 2026
 - On Plan, swipe a meal left to take it off that day, or right to take it off the whole week. Swiping anywhere else still moves between days. Undo works for both. The day view in the calendar has the same swipes.
 - If the app can't reach WFD while it opens, it no longer sits on "Loading…" forever. After a few seconds you get Try again and Clear and reload. Clear and reload fetches a fresh copy of the app, and your plans and lists stay put.

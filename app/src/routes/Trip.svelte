@@ -19,6 +19,7 @@
   import { directionsUrl } from '../lib/maps.js';
   import { matchItem, pantryFits, itemForm } from '../lib/pantry.js';
   import FoodPic from '../components/FoodPic.svelte';
+  import PantryScan from '../components/PantryScan.svelte';
   import { swipe } from '../lib/swipe.js';
   import RouteMap from '../components/RouteMap.svelte';
   let { go } = $props();
@@ -58,6 +59,7 @@
   let toGo = $derived(plan ? plan.stores.reduce((a, st) => a + st.items.filter((it) => !itemById(it.id)?.have).reduce((b, it) => b + (it.price || 0), 0), 0) : 0);
   let editing = $state('');
   let picOf = $state(null);
+  let scanCart = $state(false);   // scanning barcodes straight into the cart
   // Costco left out of the trip: say why, with a one-tap fix
   let costco = $derived(app.stores.find((x) => x.bulk));
   let costcoWhy = $derived.by(() => {
@@ -238,6 +240,7 @@
       <div><span class="small muted">🛒 In your cart</span><br><b class="big">{fmt(cartTotal)}</b> <span class="small muted">· {cart.length} item{cart.length === 1 ? '' : 's'}</span></div>
       <div style="text-align:right"><span class="small muted">Still to get</span><br><b>{fmt(toGo)}</b> <span class="small muted">· {left} item{left === 1 ? '' : 's'}</span></div>
     </div>
+    <button class="ghost wide scancart" onclick={() => (scanCart = true)}>▦ Scan into cart</button>
     {#if big && cart.length}<p class="small muted" style="margin:-4px 0 8px">{Object.values(por).reduce((a, x) => a + x.portions, 0) ? `About ${fmt((cartTotal + toGo) / Object.values(por).reduce((a, x) => a + x.portions, 0))} per portion so far.` : ''}</p>{/if}
 
     {#if extras.length}
@@ -335,6 +338,9 @@
   <AdSlot slot="shop-bottom" format="rect" />
 </div>
 
+{#if scanCart && plan}
+  <PantryScan target="cart" stores={plan.stores.map((x) => byId[x.id] || storeById(x.id) || x)} storeId={plan.stores.find((x) => x.items.some((it) => !itemById(it.id)?.have))?.id || plan.stores[0]?.id} onclose={() => (scanCart = false)} />
+{/if}
 {#if undo}
   <div class="undobar" role="status"><span class="grow">{undo.msg}</span><button class="quiet" onclick={async () => { const u = undo; undo = null; await u.run(); }}>Undo</button></div>
 {/if}
@@ -386,6 +392,7 @@
   .costconote { margin: 4px 2px; color: var(--muted); }
   .costconote .quiet { padding: 0 4px; font-weight: 700; }
   .sp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .scancart { margin: 0 0 10px; }
   .notcov { border-color: #f1c8bd; background: #fff8f6; }
   .picbtn { padding: 0; border: 0; background: none; margin: 0 8px 0 2px; flex: none; align-self: flex-start; line-height: 0; }
   .picsheet { text-align: center; width: min(380px, calc(100vw - 24px)); }

@@ -30,7 +30,7 @@
   const LEVELS = [['plenty', 'Plenty'], ['some', 'Some'], ['low', 'Low'], ['out', 'Out']];
   // amount = "2 lb" or, for containers, "2 can (15 oz)" — a can or bag needs its size
   function setAmount(p, a) {
-    const v = joinContainer(a.n, a.unit, a.size, a.sizeUnit);
+    const v = joinContainer(a.n, a.unit, a.size, a.sizeUnit, a.inner);
     set(p, { amount: v, level: v && Number(a.n) <= 0 ? 'out' : p.level === 'low' ? 'low' : 'plenty' });
   }
   let { go } = $props();
@@ -141,7 +141,9 @@
               <select value={a.unit} aria-label="Unit" onchange={(e) => setAmount(p, { ...a, n: a.n ?? 1, unit: e.currentTarget.value })}>{#each UNIT_CHOICES[mode] as u}<option value={u}>{u}</option>{/each}</select>
               {#if CONTAINERS.includes(a.unit)}
                 <span class="small muted" style="align-self:center">of</span>
-                <input type="number" min="0" step="any" inputmode="decimal" placeholder="size" class:missing={needSize} value={a.size ?? ''} aria-label="Size of each {a.unit}" onchange={(e) => setAmount(p, { ...a, n: a.n ?? 1, size: e.currentTarget.value })} />
+                <input type="number" min="1" step="1" inputmode="numeric" class="inner" placeholder="1" value={a.inner > 1 ? a.inner : ''} aria-label="How many inside each {a.unit}" title="How many inside, like 3 half-gallons in a box" onchange={(e) => setAmount(p, { ...a, n: a.n ?? 1, inner: e.currentTarget.value })} />
+                <span class="small muted" style="align-self:center">×</span>
+                <input type="number" min="0" step="any" inputmode="decimal" placeholder="size" class="sz" class:missing={needSize} value={a.size ?? ''} aria-label="Size of each {a.unit}" onchange={(e) => setAmount(p, { ...a, n: a.n ?? 1, size: e.currentTarget.value })} />
                 <select value={a.sizeUnit} aria-label="Size unit" onchange={(e) => setAmount(p, { ...a, n: a.n ?? 1, sizeUnit: e.currentTarget.value })}>{#each SIZE_UNITS[mode] as u}<option value={u}>{u}</option>{/each}</select>
               {/if}
             </div>
@@ -216,4 +218,7 @@
   .addbtn { width: 52px; height: 52px; border-radius: 50%; font-size: 30px; line-height: 1; padding: 0; box-shadow: 0 4px 14px rgba(31, 95, 209, .3); }
   .addbtn.on { background: var(--card); color: var(--accent); border: 1px solid var(--line); box-shadow: none; }
   .sizefill { display: block; width: 100%; margin: 4px 0 10px; padding: 12px; font-size: 15px; font-weight: 600; border: 1.5px dashed var(--line, #cfd6e4); border-radius: 12px; }
+  .amt .inner { width: 2.4em; text-align: center; padding-left: 2px; padding-right: 2px; }
+  .amt .sz { width: 3.6em; }
+  .amt select { width: auto; }
 </style>

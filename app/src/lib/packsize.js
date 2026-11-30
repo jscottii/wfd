@@ -1,9 +1,9 @@
 // Package sizes from product info ("15.25 oz (432 g)") and what a product comes in (can, bag, box…).
 import { CONTAINERS, SIZE_UNITS } from './units.js';
 // the package size from the label ("15.25 oz (432 g)" → 15.25 oz), in your units when the label has them
-export const UNIT = { oz: 'oz', 'fl oz': 'fl oz', floz: 'fl oz', lb: 'lb', lbs: 'lb', g: 'g', gr: 'g', kg: 'kg', ml: 'ml', cl: 'cl', l: 'L', ct: 'ct', count: 'ct', pcs: 'ct', pieces: 'ct', eggs: 'ct' };
+export const UNIT = { oz: 'oz', 'fl oz': 'fl oz', floz: 'fl oz', lb: 'lb', lbs: 'lb', g: 'g', gr: 'g', kg: 'kg', ml: 'ml', cl: 'cl', l: 'L', ct: 'ct', gal: 'gal', gallon: 'gal', gallons: 'gal', qt: 'qt', quart: 'qt', quarts: 'qt', count: 'ct', pcs: 'ct', pieces: 'ct', eggs: 'ct' };
 export function sizeOf(q, mode = 'imperial') {
-const found = [...String(q || '').toLowerCase().matchAll(/([\d]+(?:[.,]\d+)?)\s*(fl\.?\s?oz|floz|oz|lbs?|kg|gr?|ml|cl|l|ct|count|pcs|pieces|eggs)\b/g)]
+const found = [...String(q || '').toLowerCase().matchAll(/([\d]+(?:[.,]\d+)?)\s*(fl\.?\s?oz|floz|oz|lbs?|kg|gr?|ml|cl|gallons?|gal|quarts?|qt|l|ct|count|pcs|pieces|eggs)\b/g)]
   .map((m) => { let n = Number(m[1].replace(',', '.')), u = UNIT[m[2].replace(/\.|\s/g, '').replace('floz', 'fl oz')] || UNIT[m[2]]; if (u === 'cl') { n *= 10; u = 'ml'; } return { n, u }; }).filter((x) => x.u && x.n > 0);
 return found.find((x) => SIZE_UNITS[mode].includes(x.u)) || found[0] || null;
 }
@@ -33,7 +33,7 @@ const BARE = /^(?:1\s*(?:×\s*)?)?(?:pack|item|each)?$/i;
  *  else a typical size for that food. { amount, typical } or null when there's nothing to add. */
 export function sizeFill(p, mode = 'imperial') {
   const a = String(p.amount || '').trim();
-  if (/\(\s*[\d.]+\s*[a-z ]+\)$/i.test(a) && /^\d/.test(a) && CONTAINERS.some((c) => a.includes(` ${c} (`))) return null;   // already has one
+  if (/\(\s*(?:\d+\s*[×x]\s*)?[\d.]+\s*[a-z ]+\)$/i.test(a) && /^\d/.test(a) && CONTAINERS.some((c) => a.includes(` ${c} (`))) return null;   // already has one
   const exact = fromScannedAmount(a, p.name, mode);
   if (exact) return { amount: exact, typical: false };
   if (!BARE.test(a)) return null;                       // they wrote their own amount, leave it
