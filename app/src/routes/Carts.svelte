@@ -98,7 +98,7 @@
   {#if err}<div class="err">⚠️ {err}</div>{/if}
   {#if !openId || !cart}
     <form class="card" onsubmit={make}>
-      <h3>Name your special meal</h3>
+      <h3>Name your project list</h3>
       <p class="small muted" style="margin-top:0">A birthday dinner, Thanksgiving, chili for youth group. It gets its own list and total, and shows up on your meal plan on the day you pick.</p>
       <label class="f">Name<input bind:value={newName} placeholder="e.g. Friday chili for youth group" required /></label>
       <div class="grid2">

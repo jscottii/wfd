@@ -5,6 +5,12 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.40.0 - Nov 29, 2026
+- Swap two meals on the week's plan. Tap a meal and pick "Swap with another day" to see the week's other meals and trade places with one. Or press and hold a meal, then drag it onto a day in the strip at the top. The side and any extra dishes move with it, and Undo puts it back.
+- When you change a meal, swapping and project lists now come first, before the recipe list. Your project lists show as buttons, and "New project list" puts the new one right on that meal.
+- Special meals are called project lists again.
+- Fixed: some buttons on a meal's recipe card (like Change meal) could fail to open.
+
 ## 1.39.0 - Nov 29, 2026
 - "Which meal, which day" on Plan now shows one day at a time. Swipe left or right for the next or previous day, use the arrows, or tap a day in the strip across the top. A dot under a day means it has meals planned.
 - To empty a meal or take a recipe off the plan, tap the meal and pick it from there. (Swiping a meal used to do this, but swiping now moves between days.)

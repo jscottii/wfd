@@ -20,7 +20,7 @@
     receipt: ['receipt', '🧾', 'Scan a receipt'],
     ahead: ['ahead', '📅', 'Plan ahead'],
     staple: ['staple', '⭐', 'Edit staples', 'trip'],
-    newcart: ['newcart', '🎉', 'New special meal'],
+    newcart: ['newcart', '🛍️', 'New shopping cart'],
     soon: ['soon', '⏰', 'Use what expires soon', 'plan'],
   };
   // at most three, and only what fits the page you're on

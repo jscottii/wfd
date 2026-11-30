@@ -18,7 +18,7 @@
   import Calendar from '../components/Calendar.svelte';
   import { ui, openCart } from '../lib/ui.svelte.js';
   // a meal spot can be handed to a project list ("cart:<id>"): that meal is shopped for on its own list
-  const cartOf = (v) => (String(v || '').startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Special meal' } : null);
+  const cartOf = (v) => (String(v || '').startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Project list' } : null);
   // more dishes in the same meal, after the main (and its side)
   const moreOf = (d, m) => (d[m + '_more'] || []).map((v) => ({ v, r: cartOf(v) ? null : recipeById(v), c: cartOf(v) })).filter((x) => x.r || x.c);
   let addTo = $state(null);   // { day, meal }: adding another dish there
@@ -27,6 +27,63 @@
   const dateAt = (i) => { const x = new Date(voteWeek() + 'T12:00'); x.setDate(x.getDate() + i); return x; };
   let dayAt = $state((() => { const i = [0, 1, 2, 3, 4, 5, 6].findIndex((k) => ymdLocal(dateAt(k)) === ymdLocal(new Date())); return i; })());
   $effect(() => { if (dayAt < shape.from || dayAt > shape.to) dayAt = Math.min(Math.max(dayAt, shape.from), shape.to); });
+  // swap two meals on this week's plan (the dish, its side and any extras all move together)
+  const slotList = () => [...shape.meals, ...(shape.snack ? ['snack'] : [])];
+  function swapTargets(at) {
+    const out = [];
+    for (const d of days.slice(shape.from, shape.to + 1)) for (const m of slotList()) {
+      if ((d.day === at.day && m === at.meal) || !d[m]) continue;
+      const c = cartOf(d[m]), r = c ? null : recipeById(d[m]);
+      if (r || c) out.push({ day: d.day, meal: m, r, label: r ? short(r) : c.name });
+    }
+    return out;
+  }
+  function swapSlots(a, b) {
+    takeSnap();
+    const da = days.find((x) => x.day === a.day), db = days.find((x) => x.day === b.day);
+    const take = (d, m) => ({ v: d[m] || '', side: d[m + '_side'], more: d[m + '_more'] });
+    const put = (d, m, x) => { d[m] = x.v; if (x.side) d[m + '_side'] = x.side; else delete d[m + '_side']; if (x.more?.length) d[m + '_more'] = x.more; else delete d[m + '_more']; };
+    const A = take(da, a.meal), B = take(db, b.meal);
+    put(da, a.meal, B); put(db, b.meal, A);
+    days = [...days]; manual = true; slotPick = null;
+    offer(`Swapped ${a.day} ${a.meal} with ${b.day} ${b.meal}`);
+  }
+  // press and hold a meal, then drag it onto a day in the strip to swap it with that day's same meal
+  function dragMeal(node, p) {
+    let t = null, on = false, ghost = null, sx = 0, sy = 0, ox = 0, oy = 0;
+    const over = (x, y) => document.elementFromPoint(x, y)?.closest('[data-dropday]');
+    const mark = (el) => document.querySelectorAll('[data-dropday]').forEach((e) => e.classList.toggle('drop', e === el));
+    const stopClick = () => { const k = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; node.addEventListener('click', k, { capture: true, once: true }); setTimeout(() => node.removeEventListener('click', k, { capture: true }), 400); };
+    const end = () => { clearTimeout(t); on = false; ghost?.remove(); ghost = null; node.style.opacity = ''; mark(null); document.body.classList.remove('dragging-meal'); };
+    const down = (e) => {
+      if (!p.on || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      sx = e.clientX; sy = e.clientY;
+      const r = node.getBoundingClientRect(); ox = sx - r.left; oy = sy - r.top;
+      t = setTimeout(() => {
+        on = true; navigator.vibrate?.(15);
+        ghost = node.cloneNode(true); Object.assign(ghost.style, { position: 'fixed', left: `${sx - ox}px`, top: `${sy - oy}px`, width: `${r.width}px`, zIndex: 400, opacity: '.92', pointerEvents: 'none', boxShadow: '0 12px 30px rgba(0,0,0,.25)', transform: 'scale(1.03)', background: 'var(--card)', borderRadius: '12px' });
+        document.body.append(ghost); node.style.opacity = '.35'; document.body.classList.add('dragging-meal');
+        try { node.setPointerCapture(e.pointerId); } catch {}
+      }, 380);
+    };
+    const move = (e) => {
+      if (!on) { if (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8) clearTimeout(t); return; }
+      e.stopPropagation(); e.preventDefault();
+      ghost.style.left = `${e.clientX - ox}px`; ghost.style.top = `${e.clientY - oy}px`;
+      mark(over(e.clientX, e.clientY));
+    };
+    const up = (e) => {
+      clearTimeout(t); if (!on) return;
+      e.stopPropagation(); stopClick();
+      const tgt = over(e.clientX, e.clientY); end();
+      if (tgt && tgt.dataset.dropday !== p.day) { swapSlots({ day: p.day, meal: p.meal }, { day: tgt.dataset.dropday, meal: p.meal }); dayAt = days.findIndex((d) => d.day === tgt.dataset.dropday); }
+    };
+    const tm = (e) => { if (on) e.preventDefault(); };
+    const cm = (e) => { if (on || t) e.preventDefault(); };
+    node.addEventListener('pointerdown', down); node.addEventListener('pointermove', move); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', end);
+    node.addEventListener('touchmove', tm, { passive: false }); node.addEventListener('contextmenu', cm);
+    return { update(np) { p = np; }, destroy() { end(); node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', end); node.removeEventListener('touchmove', tm); node.removeEventListener('contextmenu', cm); } };
+  }
   const goDay = (n) => { const k = dayAt + n; if (k >= shape.from && k <= shape.to) dayAt = k; };
   const dayHas = (d) => [...shape.meals, ...(shape.snack ? ['snack'] : [])].some((m) => d[m]);
   function addMore(v) { const d = days.find((x) => x.day === addTo.day), m = addTo.meal; if (!d[m]) d[m] = v; else d[m + '_more'] = [...(d[m + '_more'] || []), v]; days = [...days]; manual = true; }
@@ -419,11 +476,11 @@
   {#if picked.length}
     <div class="card" id="weekgrid" style="scroll-margin-top:60px">
       <h3 style="margin:0">Which meal, which day</h3>
-      <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Swipe left or right for the next day, or tap a day. Tap a meal to see the recipe or change it. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
+      <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Swipe left or right for the next day, or tap a day. Tap a meal to see the recipe or change it. To move a meal to another day, press and hold it, then drag it onto that day. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
       <div class="dstrip" role="tablist">
         {#each days.slice(shape.from, shape.to + 1) as d, di}
           {@const k = shape.from + di}
-          <button role="tab" aria-selected={k === dayAt} class:on={k === dayAt} onclick={() => (dayAt = k)}><span>{d.day.slice(0, 3)}</span><b>{dateAt(k).getDate()}</b><i class:has={dayHas(d)}></i></button>
+          <button role="tab" data-dropday={d.day} aria-selected={k === dayAt} class:on={k === dayAt} onclick={() => (dayAt = k)}><span>{d.day.slice(0, 3)}</span><b>{dateAt(k).getDate()}</b><i class:has={dayHas(d)}></i></button>
         {/each}
       </div>
       <div class="dnav">
@@ -442,15 +499,15 @@
                 {@const before = r && days.slice(shape.from, shape.from + di).some((x) => SLOTS.some((s) => x[s] === r.id))}
                 {@const pc = cartOf(d[m])}
                 {#if pc}
-                  <div class="wslot projslot">
+                  <div class="wslot projslot" use:dragMeal={{ day: d.day, meal: m, on: true }}>
                     <span class="small muted wmeal">{m[0].toUpperCase() + m.slice(1)}</span>
-                    <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><span style="font-size:26px">🎉</span><span class="grow"><b>{pc.name}</b><br><span class="small muted">Special meal: its own list</span></span></span>
+                    <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><span style="font-size:26px">🛍️</span><span class="grow"><b>{pc.name}</b><br><span class="small muted">Project list: its own shopping list</span></span></span>
                     <div class="row" style="gap:6px;margin-top:6px"><button class="ghost small" onclick={() => { openCart(pc.id); go('trip'); }}>Open list</button><button class="quiet small" onclick={() => (slotPick = { day: d.day, meal: m })}>Change</button><button class="quiet small" onclick={() => clearSpot(d, m)}>✕</button></div>
                   </div>
                 {:else}
                 <div class="swrap">
                 
-                <button class="wslot" class:empty={!r} onclick={() => (r ? (preview = { r, d, m }) : (slotPick = { day: d.day, meal: m }))}>
+                <button class="wslot" class:empty={!r} use:dragMeal={{ day: d.day, meal: m, on: !!r }} onclick={() => (r ? (preview = { r, d, m }) : (slotPick = { day: d.day, meal: m }))}>
                   <span class="small muted wmeal">{m[0].toUpperCase() + m.slice(1)}</span>
                   {#if r}
                     <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><Dish {r} size={38} round={8} open={false} /><span class="wname">{short(r)}{#if before} <span class="pill">leftovers</span>{/if}{#if nutritionOf(r)?.ok}{@const n = nutritionOf(r)}<span class="wmac">{n.kcal} cal · {n.protein}P {n.carbs}C {n.fat}F</span>{/if}</span></span>
@@ -464,7 +521,7 @@
                   <div class="wside small"><button class="quiet" style="padding:0" onclick={async () => { d[m + '_side'] = await ensureSide(sideFor(r)); days = [...days]; manual = true; }}>+ Add {SIDES[sideFor(r)].title.toLowerCase()} (light meal)</button></div>
                 {/if}
                 {#each moreOf(d, m) as x (x.v)}
-                  <div class="wside small"><span>+ {x.r ? x.r.title : `🎉 ${x.c.name}`}{#if x.r && nutritionOf(x.r)?.ok} <span class="muted">· {nutritionOf(x.r).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {x.r?.title || x.c.name}" onclick={() => dropMore(d, m, x.v)}>✕</button></div>
+                  <div class="wside small"><span>+ {x.r ? x.r.title : `🛍️ ${x.c.name}`}{#if x.r && nutritionOf(x.r)?.ok} <span class="muted">· {nutritionOf(x.r).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {x.r?.title || x.c.name}" onclick={() => dropMore(d, m, x.v)}>✕</button></div>
                 {/each}
                 {#if d[m]}<div class="wside small"><button class="quiet" style="padding:0" onclick={() => (addTo = { day: d.day, meal: m })}>＋ Add another dish</button></div>{/if}
                 {#each suggestionsFor(d.day, m) as x (x.id)}{@const sr = recipeById(x.rid)}
@@ -496,11 +553,12 @@
     {#if preview}
       {@const pv = preview}
       <RecipePreview r={pv.r} where={`${pv.d.day} · ${pv.m}`} onclose={() => (preview = null)} actions={[
-        { label: 'Change meal', run: () => { preview = null; slotPick = { day: pv.d.day, meal: pv.m }; } },
-        { label: '＋ Add another dish', run: () => { preview = null; addTo = { day: pv.d.day, meal: pv.m }; } },
-        ...(app.carts.length ? [{ label: '🎉 Make it a special meal instead', run: () => { preview = null; slotPick = { day: pv.d.day, meal: pv.m }; } }] : []),
-        { label: 'Empty this spot', run: () => { preview = null; clearSpot(pv.d, pv.m); } },
-        { label: 'Remove from plan', run: () => { preview = null; dropFromPlan(pv.r.id); } },
+        { label: 'Change meal', run: () => { const v = pv; preview = null; slotPick = { day: v.d.day, meal: v.m }; } },
+        { label: '＋ Add another dish', run: () => { const v = pv; preview = null; addTo = { day: v.d.day, meal: v.m }; } },
+        ...(swapTargets({ day: pv.d.day, meal: pv.m }).length ? [{ label: '↔️ Swap with another day', run: () => { const v = pv; preview = null; slotPick = { day: v.d.day, meal: v.m, swap: true }; } }] : []),
+        { label: '🛍️ Make it a project list', run: () => { const v = pv; preview = null; slotPick = { day: v.d.day, meal: v.m }; } },
+        { label: 'Empty this spot', run: () => { const v = pv; preview = null; clearSpot(v.d, v.m); } },
+        { label: 'Remove from plan', run: () => { const v = pv; preview = null; dropFromPlan(v.r.id); } },
         { label: 'Done', kind: '', run: () => (preview = null) },
       ]} />
     {/if}
@@ -508,20 +566,39 @@
     {#if addTo}<RecipePicker title={`Add a dish to ${addTo.day} ${addTo.meal}`} exclude={(() => { const d = days.find((x) => x.day === addTo.day); return [d[addTo.meal], d[addTo.meal + '_side'], ...(d[addTo.meal + '_more'] || [])].filter(Boolean); })()} carts onpick={addMore} onclose={() => (addTo = null)} />{/if}
     {#if slotPick}
       {@const sd = days.find((x) => x.day === slotPick.day)}
+      {@const others = swapTargets(slotPick)}
       <div class="sheet-back" role="presentation" onclick={() => (slotPick = null)}></div>
       <div class="sheet plan-sheet" role="dialog" aria-label="Choose a meal">
         <h3 style="margin:0 0 8px">{slotPick.day} · {slotPick.meal}</h3>
+        {#if others.length}
+          <button class="sp-big" class:open={slotPick.swap} onclick={() => (slotPick = { ...slotPick, swap: !slotPick.swap })}><span style="font-size:22px">↔️</span><span class="grow"><b>Swap with another day</b><br><span class="small muted">Trade places with a meal already on this week's plan</span></span><span aria-hidden="true">{slotPick.swap ? '▴' : '▾'}</span></button>
+          {#if slotPick.swap}
+            <div class="sp-swaps">
+              {#each others as o (o.day + o.meal)}
+                <button class="sheet-row" onclick={() => swapSlots(slotPick, o)}>
+                  {#if o.r}<Dish r={o.r} size={36} round={8} open={false} />{:else}<span style="font-size:22px;width:36px;text-align:center">🛍️</span>{/if}
+                  <span class="grow"><span class="small muted">{o.day} {o.meal}</span><br><b class="small">{o.label}</b></span><span class="small" style="color:var(--accent)">Swap</span>
+                </button>
+              {/each}
+            </div>
+          {/if}
+        {/if}
+        <div class="sp-proj">
+          <div><b>🛍️ Make it a project list</b><br><span class="small muted">A party, a potluck, a big dinner. It gets its own shopping list.</span></div>
+          <div class="sp-chips">
+            {#each app.carts as c (c.id)}
+              <button class="chip" class:on={sd[slotPick.meal] === 'cart:' + c.id} onclick={() => { sd[slotPick.meal] = 'cart:' + c.id; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}>{c.name}{c.people ? ` · ${c.people}` : ''}</button>
+            {/each}
+            <button class="chip newp" onclick={() => { ui.cartFor = { start: app.plan.weekOf || '', day: slotPick.day, meal: slotPick.meal }; slotPick = null; openCart('new'); go('trip'); }}>＋ New project list</button>
+          </div>
+        </div>
+        <p class="small muted" style="margin:12px 0 4px">Or pick a recipe</p>
         {#each opts(slotPick.meal).length ? opts(slotPick.meal) : picked as r (r.id)}
           <button class="sheet-row" class:on={sd[slotPick.meal] === r.id} onclick={() => { if (sd[slotPick.meal] !== r.id) delete sd[slotPick.meal + '_side']; sd[slotPick.meal] = r.id; manual = true; slotPick = null; }}>
             <Dish {r} size={44} round={8} /><span class="grow"><b>{short(r)}</b><br><span class="small muted">{r.when}{r.cuisine ? ` · ${r.cuisine}` : ''}</span><br><MealFacts {r} compact /></span>
           </button>
         {/each}
-        <p class="small muted" style="margin:10px 0 4px">Or make it a special meal (a party, a potluck, a big dinner) with its own list:</p>
-        {#each app.carts as c (c.id)}
-          <button class="sheet-row" class:on={sd[slotPick.meal] === 'cart:' + c.id} onclick={() => { sd[slotPick.meal] = 'cart:' + c.id; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}><span style="font-size:24px">🎉</span><span class="grow"><b>{c.name}</b><br><span class="small muted">{c.people ? `${c.people} people · ` : ''}special meal</span></span></button>
-        {/each}
-        <button class="sheet-row" onclick={() => { ui.cartFor = { start: app.plan.weekOf || '', day: slotPick.day, meal: slotPick.meal }; slotPick = null; openCart('new'); go('trip'); }}><span style="font-size:24px">＋</span><span class="grow"><b>New special meal</b><br><span class="small muted">It goes right on {slotPick.day} {slotPick.meal}</span></span></button>
-        <button class="sheet-row" class:on={!sd[slotPick.meal]} onclick={() => { sd[slotPick.meal] = ''; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}><span style="font-size:24px">🍴</span><span class="grow"><b>Eating out / nothing</b></span></button>
+        <button class="sheet-row" class:on={!sd[slotPick.meal]} onclick={() => { sd[slotPick.meal] = ''; delete sd[slotPick.meal + '_side']; delete sd[slotPick.meal + '_more']; manual = true; slotPick = null; }}><span style="font-size:24px">🍴</span><span class="grow"><b>Eating out / nothing</b></span></button>
       </div>
     {/if}
   {/if}
@@ -569,10 +646,18 @@
   .dstrip button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
   .dstrip button.on span { color: #fff; opacity: .85; }
   .dstrip button.on i.has { background: #fff; }
+  .dstrip button.drop { outline: 3px solid var(--accent); outline-offset: 2px; transform: scale(1.06); }
+  :global(body.dragging-meal) { user-select: none; -webkit-user-select: none; }
+  .wslot { -webkit-touch-callout: none; }
   .dnav { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
   .dnav .arrow { font-size: 24px; padding: 2px 14px; line-height: 1; }
   .dnav .arrow:disabled { opacity: .3; }
   .week { touch-action: pan-y; min-height: 200px; }
   #weekgrid .wday { display: block; }
   .dtot { text-align: center; margin: -4px 0 8px; }
+  .sp-big { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--accent-soft, #e7eefb); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-weight: 400; margin-bottom: 8px; }
+  .sp-swaps { margin: -2px 0 10px; padding-left: 8px; border-left: 3px solid var(--accent-soft, #e7eefb); }
+  .sp-proj { background: #fff7e8; border: 1px solid #f1dfb8; border-radius: 12px; padding: 10px 12px; }
+  .sp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .sp-chips .newp { border-style: dashed; }
 </style>

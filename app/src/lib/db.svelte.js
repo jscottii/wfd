@@ -666,7 +666,7 @@ async function editDay(start, dayName, fn, adding = '') {
     await saveWeek({ ...wk, days: put(wk.days), selected: [...new Set([...(wk.selected || []), ...(isRecipe ? [adding] : [])])] });
   }
 }
-/** Where a special-meal list sits on the plan: [{ start, day, slot, date }]. */
+/** Where a project list sits on the plan: [{ start, day, slot, date }]. */
 export function cartSpots(cartId) {
   const v = 'cart:' + cartId, out = [];
   const weeks = [{ start: app.plan.weekOf || isoMonday(), days: app.plan.days || [] }, ...app.weeks.filter((w) => w.start !== (app.plan.weekOf || isoMonday()))];
@@ -675,7 +675,7 @@ export function cartSpots(cartId) {
   }
   return out.sort((a, b) => a.date - b.date);
 }
-/** Put a special-meal list on a date's meal ("2026-12-05", "dinner"), next to anything already planned. */
+/** Put a project list on a date's meal ("2026-12-05", "dinner"), next to anything already planned. */
 export async function cartToDate(cartId, dateIso, slot) {
   const d = new Date(dateIso + 'T12:00'), k = (d.getDay() + 6) % 7;
   const mon = new Date(d); mon.setDate(d.getDate() - k);

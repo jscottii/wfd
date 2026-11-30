@@ -5,7 +5,7 @@
   import MealFacts from './MealFacts.svelte';
   import FindRecipes from './FindRecipes.svelte';
   // Add a recipe the same three ways as everywhere else: one of yours, a new one from the finder, or a link.
-  let { onpick, onclose, exclude = [], title = 'Add a recipe', carts = false } = $props();   // carts: also offer special meals (picked as "cart:<id>")
+  let { onpick, onclose, exclude = [], title = 'Add a recipe', carts = false } = $props();   // carts: also offer project lists (picked as "cart:<id>")
   let tab = $state('mine'), q = $state(''), link = $state(''), busy = $state(false), err = $state('');
   const pool = $derived(app.recipes.filter((r) => !exclude.includes(r.id)));
   const near = $derived(q.trim().length > 2 ? new Set(suggest(q, pool.map((r) => r.title), 40)) : null);
@@ -26,7 +26,7 @@
       <button class:on={tab === 'mine'} onclick={() => (tab = 'mine')}>📖 My recipes</button>
       <button class:on={tab === 'find'} onclick={() => (tab = 'find')}>🔎 Find new</button>
       <button class:on={tab === 'link'} onclick={() => (tab = 'link')}>🔗 From a link</button>
-      {#if carts && app.carts.length}<button class:on={tab === 'special'} onclick={() => (tab = 'special')}>🎉 Special</button>{/if}
+      {#if carts && app.carts.length}<button class:on={tab === 'special'} onclick={() => (tab = 'special')}>🛍️ Project lists</button>{/if}
     </div>
     {#if tab === 'mine'}
       <input type="search" placeholder="Search your recipes (typos are fine)" bind:value={q} />
@@ -42,11 +42,11 @@
     {:else if tab === 'find'}
       <FindRecipes onadd={(r) => onpick(r.id)} initial={q.trim()} />
     {:else if tab === 'special'}
-      <p class="small muted" style="margin:0 0 6px">A special meal has its own list. It goes next to what's already in this meal.</p>
+      <p class="small muted" style="margin:0 0 6px">A project list has its own shopping list. It goes next to what's already in this meal.</p>
       <div class="rp-list">
         {#each app.carts.filter((c) => !exclude.includes('cart:' + c.id)) as c (c.id)}
-          <button class="rp-row" onclick={() => { onpick('cart:' + c.id); toast(`✓ Added ${c.name}`); }}><span style="font-size:30px;width:44px;text-align:center">🎉</span><span class="grow" style="text-align:left"><b class="small">{c.name}</b><br><span class="small muted">Special meal{c.people ? ` · ${c.people} people` : ''}</span></span><span class="rp-add" aria-hidden="true">＋</span></button>
-        {:else}<p class="small muted">Every special meal is already in this meal.</p>{/each}
+          <button class="rp-row" onclick={() => { onpick('cart:' + c.id); toast(`✓ Added ${c.name}`); }}><span style="font-size:30px;width:44px;text-align:center">🛍️</span><span class="grow" style="text-align:left"><b class="small">{c.name}</b><br><span class="small muted">Project list{c.people ? ` · ${c.people} people` : ''}</span></span><span class="rp-add" aria-hidden="true">＋</span></button>
+        {:else}<p class="small muted">Every project list is already in this meal.</p>{/each}
       </div>
     {:else}
       <form onsubmit={fromLink}>
