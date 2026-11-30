@@ -114,7 +114,18 @@
     return out;
   });
   async function notThere(it, storeId) { try { await markNotGot(it.id, storeId); toast(`${it.name} moved to Not covered`); } catch (e) { toast(e.message); } }
-  async function gotElsewhere(i) { try { await setHave([i.id], true); await clearNotGot(i.id); toast(`✓ ${i.name}`); } catch (e) { toast(e.message); } }   // { it, st }: the item whose photo is open
+  // bought it somewhere other than the planned stop: pick the store (or "somewhere else")
+  let elsewhere = $state(null);   // { i, from }: the item, and the store it was planned at
+  const gotElsewhere = (i, from = '') => (elsewhere = { i, from });
+  async function boughtAt(sid) {
+    const { i } = elsewhere; elsewhere = null;
+    const known = sid ? app.prices[i.id]?.[sid] : null;
+    try {
+      await setHave([i.id], true, sid || null, { [i.id]: known?.price > 0 && !known.notFound ? known.price : null });
+      if (app.plan.notGot?.[i.id]) await clearNotGot(i.id);
+      toast(`✓ ${i.name}${sid ? ` from ${storeById(sid)?.short || 'there'}` : ''}`);
+    } catch (e) { toast(e.message); }
+  }   // { it, st }: the item whose photo is open
   async function saveEdit(c, v, storeId) { try { await editPurchase(c.p, v, c.item, storeId); editing = ''; toast(`✓ ${c.item.name}: ${fmt(v.total ?? (v.unit_price != null ? v.qty * v.unit_price : 0))}`); } catch (e) { toast(e.message); } }
   const big = $derived(app.settings.audience === 'group');
 
@@ -259,7 +270,7 @@
               {#if whyText(it.id)}<span class="whyline" class:rec={isRecipe(it.id)}>{isRecipe(it.id) ? '🍽️' : '🧺'} {whyText(it.id)}</span><br>{/if}
               {#if item?.have && cartOf[it.id]}
                 {@const c = cartOf[it.id]}
-                <span class="small"><b>{c.paid != null ? fmt(c.paid) : 'no price'}</b>{c.p?.qty ? ` · ${c.p.qty} ${c.p.unit}${c.p.unit_price ? ` @ ${fmt(c.p.unit_price)}` : ''}` : ''}{!c.edited ? ' (estimate)' : ''}</span>
+                <span class="small"><b>{c.paid != null ? fmt(c.paid) : 'no price'}</b>{#if c.p?.store_id && c.p.store_id !== st.id} <span class="pill">at {storeById(c.p.store_id)?.short || c.p.store}</span>{:else if c.p && !c.p.store_id} <span class="pill">somewhere else</span>{/if}{c.p?.qty ? ` · ${c.p.qty} ${c.p.unit}${c.p.unit_price ? ` @ ${fmt(c.p.unit_price)}` : ''}` : ''}{!c.edited ? ' (estimate)' : ''}</span>
                 <button type="button" class="ghost editbtn" onclick={(e) => { e.preventDefault(); e.stopPropagation(); editing = editing === it.id ? '' : it.id; }}>✎ Edit</button>
               {:else}
                 <span class="small muted">{it.source === 'unpriced' ? 'price not checked yet' : fmt(it.price)} <span class="pill" class:live={it.source === 'live' || it.source === 'receipt'}>{src(it.source)}</span></span>
@@ -317,6 +328,19 @@
 {#if undo}
   <div class="undobar" role="status"><span class="grow">{undo.msg}</span><button class="quiet" onclick={async () => { const u = undo; undo = null; await u.run(); }}>Undo</button></div>
 {/if}
+{#if elsewhere}
+  <div class="sheet-back" role="presentation" onclick={() => (elsewhere = null)}></div>
+  <div class="sheet" role="dialog" aria-label="Where did you get it?">
+    <h3 style="margin:0 0 4px">Where did you get {elsewhere.i.name}?</h3>
+    <p class="small muted" style="margin:0 0 8px">It gets checked off and the price is saved for that store. You can fix the price after with ✎ Edit.</p>
+    <div class="sp-chips">
+      {#each app.stores.filter((x) => x.id !== elsewhere.from && x.enabled !== false).concat(app.stores.filter((x) => x.id !== elsewhere.from && x.enabled === false)) as x (x.id)}
+        <button class="chip" onclick={() => boughtAt(x.id)}>{x.short || x.name}{app.prices[elsewhere.i.id]?.[x.id]?.price > 0 ? ` · ${fmt(app.prices[elsewhere.i.id][x.id].price)}` : ''}</button>
+      {/each}
+      <button class="chip" onclick={() => boughtAt('')}>Somewhere else</button>
+    </div>
+  </div>
+{/if}
 {#if picOf}
   {@const pi = itemById(picOf.it.id)}
   <div class="sheet-back" role="presentation" onclick={() => (picOf = null)}></div>
@@ -327,6 +351,7 @@
     <p class="small muted" style="margin:0 0 10px">Buy {n[picOf.it.id] || 1}{pi?.qty ? ` · ${showAmount(pi.qty, app.settings.units === 'metric' ? 'metric' : 'imperial')}` : ''} · {picOf.it.source === 'unpriced' ? 'price not checked yet' : `${fmt(picOf.it.price)} at ${byId[picOf.st.id]?.short || picOf.st.short}`}</p>
     {#if pi?.have}<button class="ghost wide" onclick={() => { untick(picOf.it.id); picOf = null; }}>Uncheck it</button>
     {:else}<button class="wide" onclick={() => { tick(picOf.it, picOf.st.id); picOf = null; }}>✓ Got it</button>
+      <button class="ghost wide" style="margin-top:6px" onclick={() => { const x = picOf; picOf = null; gotElsewhere(itemById(x.it.id), x.st.id); }}>🏬 Got it at another store</button>
       <button class="ghost wide" style="margin-top:6px" onclick={() => { notThere(picOf.it, picOf.st.id); picOf = null; }}>✗ They didn't have it</button>{/if}
     <p class="small muted" style="margin:8px 0 0;text-align:center">The photo is a typical one, so your store's brand may look different.</p>
   </div>
@@ -350,6 +375,7 @@
   .whyseg button { font-size: 13px; }
   .costconote { margin: 4px 2px; color: var(--muted); }
   .costconote .quiet { padding: 0 4px; font-weight: 700; }
+  .sp-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .notcov { border-color: #f1c8bd; background: #fff8f6; }
   .picbtn { padding: 0; border: 0; background: none; margin: 0 8px 0 2px; flex: none; align-self: flex-start; line-height: 0; }
   .picsheet { text-align: center; width: min(380px, calc(100vw - 24px)); }

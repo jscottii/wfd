@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.45.0 - Nov 30, 2026
+- Bought something at a different store than the list planned? Tap its picture on the shopping list and choose "Got it at another store", then pick where. It's checked off and the price is saved for that store, so next week's plan knows it. Your cart shows "at Safeway" (or wherever) next to it. "Got it elsewhere" under Not covered asks the same way.
+
 ## 1.44.0 - Nov 30, 2026
 - Costco can show up in your trip now. Before, it was left out for three reasons: it was off unless you were set as a member, it needed a saved address, and it never got a price unless you'd entered one. Now WFD finds the nearest Costco on its own, and estimates Costco prices from what things cost elsewhere.
 - Costco prices are estimated the way you'd actually buy there. For things that keep (pantry, frozen, household), it counts the lower price per unit, since the rest goes in your pantry. For fresh food, you pay for the whole bigger pack, so Costco only wins when you need a lot of it.
