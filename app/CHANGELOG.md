@@ -5,14 +5,18 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.28.0 — Nov 29, 2026
+- **Pick for me works like I'll pick:** the same summary, big cuisine buttons, this week's picks as cards (♥ the ones to keep, then repick the rest) and "Swap in something else" with suggestions.
+- **Extra meals:** if you pick more recipes than the week needs (or lower the number of meals), the summary shows how many extra you have.
+- **Cost and budget while you pick:** the summary shows about what the week will cost and how far over or under your budget you are. It also says how many ingredients your picks share; when they share few, it names the meal that adds the most one-off shopping and points you to better matches.
+- **Each recipe's cost:** recipe cards show about what one batch costs to make and the price per serving.
+- **Less scrolling:** once you've picked enough, the recipe browser folds away and "See your week ↓" takes you straight to the days. "Add or swap" opens it again.
+- The separate floating shopping-list bar is replaced by the summary while you pick.
+
 ## 1.27.0 — Nov 29, 2026
-- **A new way to pick your meals (Plan → I'll pick):**
-  - A bar at the top, which stays put while you scroll, shows how many recipes you have left to pick for the week, with tabs for lunch & dinner, breakfast and snacks when you plan them.
-  - Big, easy-to-tap cuisine and main-ingredient buttons (Chicken, Beef, Pork, Seafood, Veggie, Pasta) replace the small chips and the confusing meal-type filter.
-  - Recipes show as large cards with a photo, the cuisine and main ingredient, calories and protein, and a big "+ Add to week" button. Tap the photo for a quick look.
-  - **Goes well with your picks:** after you choose a meal, WFD suggests ones that pair with it, from any cuisine. These share ingredients you're already buying, with a different protein or cuisine for variety, and each one says why.
-  - Paste a recipe link right there to add it to the week.
-- The shopping-list estimate no longer balloons while you're still picking: each recipe counts only as often as it'll really be made.
+- **A new way to pick your meals (Plan → I'll pick):** a bar at the top shows how many recipes are left to pick; big cuisine and main-ingredient buttons replace the small chips and the meal-type filter; recipes show as large cards with a photo and a big "+ Add to week" button.
+- **Goes well with your picks:** WFD suggests meals from any cuisine that share ingredients you're already buying, with a different protein or cuisine for variety, and says why.
+- The shopping-list estimate no longer balloons while you're still picking.
 
 ## 1.26.2 — Nov 29, 2026
 - Fixed: the app could get stuck on "Loading…" and the Plan page wouldn't open (a setting was read before it was ready).

@@ -304,7 +304,7 @@
   {:else}
   {#if err}<div class="err">⚠️ {err}</div>{/if}
   {#if msg}<div class="ok">{msg}</div>{/if}
-  {#if picked.length}
+  {#if picked.length && how !== 'mine' && how !== 'auto'}
     <button class="estbar" onclick={() => go('trip')} title="Open the shopping list">🛒 <span>Shopping list so far: <b>about ${Math.round(est.total)}</b></span><span class="small muted">{est.items} item{est.items === 1 ? '' : 's'}{est.exact ? ' · same as your trip' : est.guessed ? ` · ${est.guessed} at typical prices` : ''}</span>{#if budget}<span class="small" class:warn={est.total > budget}>{est.total > budget ? `$${Math.round(est.total - budget)} over your $${budget} budget` : `$${Math.round(budget - est.total)} under budget`}</span>{/if}</button>
   {/if}
 
@@ -344,7 +344,7 @@
       <button class="howbtn" class:ghost={how !== 'mine'} onclick={() => (how = 'mine')}>🔎 I'll pick</button>
       <button class="pickfor howbtn" class:ghost={how !== 'auto'} onclick={() => pickForMe()}>✨ Pick for me</button>
     </div>
-    {#if how === 'auto'}<label class="row small" style="gap:6px;margin:6px 0 0"><input type="checkbox" bind:checked={autoSides} onchange={() => saveSettings({ autoSides })} /> Add a side (rice, bread, potatoes…) to light lunches and dinners</label>{/if}
+    {#if how === 'auto'}<label class="row small" style="gap:6px;margin:6px 0 0;flex-wrap:nowrap;align-items:center"><input type="checkbox" style="width:auto;flex:none" bind:checked={autoSides} onchange={() => saveSettings({ autoSides })} /> Add a side (rice, bread, potatoes…) to light lunches and dinners</label>{/if}
 
     {#if usePantry && onHand.length}
       <div class="pan-pick">
@@ -374,32 +374,16 @@
       {/each}
     {/if}
 
-    {#if how === 'mine'}
-      <MealPicker {sel} {toggle} need={needN} {kind} />
-    {:else if how === 'auto'}
-      <div style="margin-top:10px">
-        <p class="small" style="margin:0 0 4px"><b>Cuisines this week</b> <span class="muted">(pick any — none means anything goes)</span></p>
-        <div class="row" style="gap:4px;margin-bottom:8px">{#each CUISINES as [c]}<button class="chip" class:on={autoCuisines.includes(c)} onclick={() => { autoCuisines = autoCuisines.includes(c) ? autoCuisines.filter((x) => x !== c) : [...autoCuisines, c]; pickForMe(true); }}>{autoCuisines.includes(c) ? '✓ ' : ''}{c}</button>{/each}</div>
-        {#if topping}<p class="small muted"><span class="spinner"></span> {topping}</p>{/if}
-        {#if mixInfo && !topping}<p class="small muted" style="margin:0 0 6px">{picked.length} recipes, {repeatN() === 1 ? 'each eaten once (no leftovers).' : repeatN() >= 3 ? 'each eaten up to three times.' : 'each eaten at most twice (cooked once, leftovers once).'} {mixInfo.shared ? `They share ${mixInfo.shared} ingredient${mixInfo.shared === 1 ? '' : 's'}, so there's less to buy and waste,` : 'Picked for variety,'} with different proteins and styles day to day.{#if mixInfo.short.main} Not enough recipes matched — try more cuisines.{/if}</p>{/if}
-        {#if picked.length}<p class="small muted" style="margin:0 0 4px">Tap ♡ on the ones you want to keep, then repick the rest.</p>{/if}
-        {#each picked as r (r.id)}
-          <div class="list-row"><Dish {r} size={40} round={8} /><div class="grow"><b class="small">{r.title}</b><div class="small muted">{r.when}{r.cuisine ? ` · ${r.cuisine}` : ''}</div><MealFacts {r} compact /></div>
-            <button class="quiet keep" class:on={keep[r.id]} onclick={() => (keep[r.id] = !keep[r.id])} aria-pressed={!!keep[r.id]} aria-label="Keep {r.title}">{keep[r.id] ? '♥' : '♡'}</button>
-            <button class="quiet" onclick={() => { delete keep[r.id]; toggle(r.id); }} aria-label="Remove">✕</button></div>
-        {/each}
-        <div class="row" style="gap:6px;margin-top:8px">
-          {#if Object.values(keep).some(Boolean)}<button onclick={() => pickForMe(true)} disabled={!!topping}>🔄 Keep ♥, repick the rest</button>{/if}
-          <button class="ghost" onclick={() => { keep = {}; pickForMe(true); }} disabled={!!topping}>🔄 Repick all — new options</button>
-        </div>
-      </div>
+    {#if how === 'mine' || how === 'auto'}
+      <MealPicker {sel} {toggle} need={needN} {kind} mode={how} {keep} cuisines={autoCuisines} setCuisines={(c) => { autoCuisines = c; pickForMe(true); }}
+        onrepick={(keepOnly) => { if (!keepOnly) keep = {}; pickForMe(true); }} busyText={topping} {est} {budget} />
     {:else if picked.length}
       <div style="margin-top:10px">{#each picked as r (r.id)}<button class="chip on" onclick={() => toggle(r.id)}>✓ {short(r)}</button>{/each}</div>
     {/if}
   </div>
 
   {#if picked.length}
-    <div class="card">
+    <div class="card" id="weekgrid" style="scroll-margin-top:60px">
       <h3 style="margin:0">Which meal, which day</h3>
       <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Tap a meal to see the recipe or change it; swipe left to take it off the plan, swipe right to empty just that spot. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
       <div class="week">

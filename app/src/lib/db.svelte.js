@@ -43,7 +43,33 @@ function needFor(recipes, plan) {
   for (const [id, v] of Object.entries(plan.buy || {})) { if (!(id in n)) continue; if (v > 0) n[id] = v; else delete n[id]; }
   return n;
 }
-/** Rough cost of the shopping list for a plan you're still building: needed items not already owned, at the cheapest known (or typical) price. */
+/** What one item costs for `packs` packages: your cheapest known price (which covers the item's base amount), else a typical price. */
+function itemCost(it, packs) {
+  const row = app.prices[it.id] || {};
+  const known = Object.values(row).filter((e) => e?.price > 0 && !e.notFound).map((e) => e.price);
+  if (known.length) return { cost: Math.min(...known) * (packs / (Number(it.units) || 1)), est: false };
+  const e = estimateFor(it.name, it.cat); return e ? { cost: e.price * packs, est: true } : { cost: 0, est: true };
+}
+/** Rough cost of one batch of a recipe: the things you'd buy for it, leaving out spices, sauces and other shelf staples
+ *  (one jar lasts many meals) and anything already in your pantry. */
+export function recipeCost(r) {
+  let total = 0, shelf = 0;
+  for (const [id, u] of Object.entries(r?.items || {})) {
+    const it = itemById(id); if (!it || owned(it)) continue;
+    if (SHELF.test(it.name)) { shelf++; continue; }
+    total += itemCost(it, Math.min(Number(u) || 0, 12)).cost;
+  }
+  const serves = Number(r?.servings) || 4;
+  return { total, perServing: total / serves, shelf, known: Object.keys(r?.items || {}).length > 0 };
+}
+/** How well this week's recipes share ingredients: share of items used by 2+ recipes, and each recipe's one-off items. */
+export function overlapOf(recipes) {
+  const users = {};
+  for (const r of recipes) for (const id of Object.keys(r.items || {})) { const it = itemById(id); if (!it || owned(it) || SHELF.test(it.name)) continue; (users[id] ||= []).push(r.id); }
+  const ids = Object.keys(users), shared = ids.filter((id) => users[id].length > 1);
+  const oneOff = recipes.map((r) => { const mine = ids.filter((id) => users[id].length === 1 && users[id][0] === r.id); return { r, n: mine.length, cost: mine.reduce((a, id) => a + itemCost(itemById(id), Math.min(Number(r.items[id]) || 1, 12)).cost, 0), names: mine.map((id) => itemById(id).name) }; }).sort((a, b) => b.cost - a.cost);
+  return { total: ids.length, shared: shared.length, share: ids.length ? shared.length / ids.length : 1, oneOff };
+}
 export function estimateList({ days, household, shape, selected }) {
   const on = new Set(selected || []);
   const recipes = app.recipes.map((r) => ({ ...r, active: on.has(r.id) }));
