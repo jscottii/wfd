@@ -5,6 +5,12 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.41.0 - Nov 30, 2026
+- Your pantry and shopping list stay in step. Add something to the pantry and it comes off the list. Mark it low or out and it goes back on. The trip re-plans on its own, and Pantry tells you what moved. This also works for things you scanned or typed that weren't linked to a shopping item, matched by name.
+- Tap the picture next to anything on the shopping list to see a bigger photo, with how many to buy and where. Photos come from TheMealDB. When there isn't one, you get a simple icon instead.
+- Couldn't find something at the store? Tap its picture and choose "They didn't have it." It moves to a new "Not covered" section under your stores, and that store gets skipped for it next time. Things none of your stores carry show up there too. "Got it elsewhere" checks it off.
+- The Shop page title now shows the week you're planning.
+
 ## 1.40.6 - Nov 29, 2026
 - A © line at the bottom of every screen, and on the privacy and help pages.
 - Cleaned up the wording on the home page, recipes, guides, about page and help page so it reads plainer.

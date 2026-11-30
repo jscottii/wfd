@@ -5,7 +5,7 @@
   import InstallApp from '../components/InstallApp.svelte';
   import { install } from '../lib/install.svelte.js';
   let hideInstall = $state(localStorage.getItem('mp-hide-install') === '1' || matchMedia('(min-width: 900px)').matches);
-  import { app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
+  import { planWeekStart, markNotGot, clearNotGot, storeById, pantryHas, app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
   import CartEditor from '../components/CartEditor.svelte';
   import OrderBar from '../components/OrderBar.svelte';
   import { linesFor } from '../lib/order.js';
@@ -17,6 +17,8 @@
   import { shareText, tap } from '../lib/native.js';
   import { trip, planTrip, chosen, drawLine, useMyLocation, startAddress } from '../lib/trip.svelte.js';
   import { directionsUrl } from '../lib/maps.js';
+  import { matchItem } from '../lib/pantry.js';
+  import FoodPic from '../components/FoodPic.svelte';
   import RouteMap from '../components/RouteMap.svelte';
   let { go } = $props();
 
@@ -26,14 +28,17 @@
   let por = $derived(portions());
   let active = $derived(app.recipes.filter((r) => r.active));
   let bought = $derived(app.items.filter((i) => n[i.id] && i.have));
-  let left = $derived(app.items.filter((i) => n[i.id] && !owned(i)).length);
-  let fromPantry = $derived(app.items.filter((i) => n[i.id] && !i.have && covers(app.pantry, i.id)));
+  let left = $derived(app.items.filter((i) => n[i.id] && !owned(i) && !app.plan.notGot?.[i.id]).length);
+  let fromPantry = $derived(app.items.filter((i) => n[i.id] && !i.have && pantryHas(i)));
+  // the pantry changed what's on hand (added, used up, marked low): the list and the trip re-plan
+  let haveSig = $derived(app.items.filter((i) => n[i.id] && owned(i)).map((i) => i.id).sort().join());
+  $effect(() => { const s = haveSig; untrack(() => { if (trip.haveSig !== undefined && trip.haveSig !== s && trip.result && !trip.busy) trip.result = null; trip.haveSig = s; }); });
   // − / + on a shopping-list item: how many to buy this week (0 takes it off the list). The trip re-plans.
   let buyWait = 0;
   function changeBuy(id, v) {
     setBuy(id, v).then(() => { clearTimeout(buyWait); buyWait = setTimeout(() => { trip.result = null; }, 900); }).catch((e) => toast(e.message));
   }
-  async function buyAnyway(i) { const p = app.pantry.find((x) => x.item_id === i.id); if (p) { await updatePantry(p.id, { level: 'low' }); trip.result = null; planTrip(); } }
+  async function buyAnyway(i) { const p = app.pantry.find((x) => x.item_id === i.id) || app.pantry.find((x) => !x.item_id && !['low', 'out'].includes(x.level) && matchItem(x.name, [i]) === i); if (p) { await updatePantry(p.id, { level: 'low' }); trip.result = null; planTrip(); } }
   let byId = $derived(Object.fromEntries(trip.stores.map((s) => [s.id, s])));
   let unpriced = $derived(plan ? plan.stores.reduce((a, s) => a + s.items.filter((i) => i.source === 'unpriced').length, 0) : 0);
   let mapsLink = $derived(plan ? directionsUrl(startAddress(), app.settings.homeAddress, plan.stores.map((s) => byId[s.id]).filter(Boolean)) : '');
@@ -50,6 +55,16 @@
   let cartOf = $derived(Object.fromEntries(cart.map((c) => [c.item.id, c])));
   let toGo = $derived(plan ? plan.stores.reduce((a, st) => a + st.items.filter((it) => !itemById(it.id)?.have).reduce((b, it) => b + (it.price || 0), 0), 0) : 0);
   let editing = $state('');
+  let picOf = $state(null);
+  // couldn't get it: none of the stores had it, or you looked and it wasn't there
+  let notCovered = $derived.by(() => {
+    const ng = app.plan.notGot || {}, out = [], seen = new Set();
+    for (const [id, sid] of Object.entries(ng)) { const i = itemById(id); if (i && n[id] && !i.have) { seen.add(id); out.push({ i, why: sid === 'any' ? '' : `Not at ${byId[sid]?.short || storeById(sid)?.short || 'that store'}` }); } }
+    for (const name of plan?.missing || []) { const i = app.items.find((x) => x.name === name); if (i && !seen.has(i.id) && !i.have) out.push({ i, why: 'None of your stores had it last time' }); }
+    return out;
+  });
+  async function notThere(it, storeId) { try { await markNotGot(it.id, storeId); toast(`${it.name} moved to Not covered`); } catch (e) { toast(e.message); } }
+  async function gotElsewhere(i) { try { await setHave([i.id], true); await clearNotGot(i.id); toast(`✓ ${i.name}`); } catch (e) { toast(e.message); } }   // { it, st }: the item whose photo is open
   async function saveEdit(c, v, storeId) { try { await editPurchase(c.p, v, c.item, storeId); editing = ''; toast(`✓ ${c.item.name}: ${fmt(v.total ?? (v.unit_price != null ? v.qty * v.unit_price : 0))}`); } catch (e) { toast(e.message); } }
   const big = $derived(app.settings.audience === 'group');
 
@@ -81,7 +96,7 @@
   }
   async function changeExtra(id, v) { try { await setExtra(id, v); trip.result = null; planTrip(); } catch (x) { toast(x.message); } }
   const monday = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
-  const weekLabel = $derived((() => { const w = app.plan.weekOf; const d = w ? new Date(...w.split('-').map((v, k) => (k === 1 ? v - 1 : +v))) : monday(); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); })());
+  const weekLabel = $derived((() => { const w = planWeekStart(); const d = new Date(...w.split('-').map((v, k) => (k === 1 ? v - 1 : +v))); return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); })());
   const src = (s) => ({ live: 'live', receipt: 'receipt', you: 'yours', estimate: 'est.', unpriced: 'no price yet' })[s] || s;
 </script>
 
@@ -146,7 +161,7 @@
 
     {#if trip.line?.coords}<RouteMap line={trip.line} />{/if}
     {#if unpriced}<div class="note">{unpriced} item{unpriced === 1 ? ' has' : 's have'} no price yet, so {unpriced === 1 ? "it's" : "they're"} placed at a stop you're already making. {app.hasSerpKey ? 'Check prices on the Prices page' : 'Scan a receipt'} to fill {unpriced === 1 ? 'it' : 'them'} in.</div>{/if}
-    {#if plan.missing.length}<div class="note">Not found on this route: {plan.missing.join(', ')}</div>{/if}
+
 
     <div class="cartbar">
       <div><span class="small muted">🛒 In your cart</span><br><b class="big">{fmt(cartTotal)}</b> <span class="small muted">· {cart.length} item{cart.length === 1 ? '' : 's'}</span></div>
@@ -168,10 +183,11 @@
       <div class="stop">
         <div class="spread"><h2 style="margin:0"><span class="stopnum">{i + 1}</span>{loc?.short || st.short}</h2><b>{fmt(st.subtotal)}</b></div>
         <div class="small muted" style="margin:2px 0 6px 32px">{loc?.label || ''}{loc?.fromStart ? ` · ${loc.fromStart.minutes} min from start` : ''}</div>
-        {#each st.items as it}
+        {#each st.items.filter((x) => !app.plan.notGot?.[x.id]) as it}
           {@const item = itemById(it.id)}
           <label class="check" class:done={item?.have}>
             <input type="checkbox" checked={!!item?.have} onchange={(e) => (e.currentTarget.checked ? tick(it, st.id) : untick(it.id))} />
+            <button type="button" class="picbtn" aria-label="See {it.name}" onclick={(e) => { e.preventDefault(); e.stopPropagation(); picOf = { it, st }; }}><FoodPic name={it.name} cat={item?.cat} size={38} /></button>
             <span class="grow"><b style:text-decoration={item?.have ? 'line-through' : ''}>{it.name}</b> <span class="muted small">{showAmount(item?.qty, app.settings.units === 'metric' ? 'metric' : 'imperial')}</span>
               <span class="buyqty" role="group" aria-label="How many to buy">
                 <button type="button" class="quiet" aria-label="One less" disabled={(n[it.id] || 1) <= 1} onclick={(e) => { e.preventDefault(); e.stopPropagation(); changeBuy(it.id, Math.max(1, (n[it.id] || 1) - 1)); }}>−</button>
@@ -194,6 +210,18 @@
         {/each}
       </div>
     {/each}
+    {#if notCovered.length}
+      <div class="card notcov">
+        <h3 style="margin:0 0 4px">🚫 Not covered ({notCovered.length})</h3>
+        <p class="small muted" style="margin:0 0 6px">Still need these, but they weren't at the stores on this trip.</p>
+        {#each notCovered as x (x.i.id)}
+          <div class="list-row" style="align-items:center;gap:8px"><FoodPic name={x.i.name} cat={x.i.cat} size={32} /><span class="grow"><b>{x.i.name}</b>{#if x.why}<br><span class="small muted">{x.why}</span>{/if}</span>
+            <button class="ghost small" onclick={() => gotElsewhere(x.i)}>Got it elsewhere</button>
+            {#if app.plan.notGot?.[x.i.id]}<button class="quiet small" onclick={() => clearNotGot(x.i.id)}>Put back</button>{/if}
+          </div>
+        {/each}
+      </div>
+    {/if}
     <div class="card">
       <h3 style="margin:0">🚚 Rather have it delivered?</h3>
       <OrderBar title="WFD · this week" lines={linesFor(Object.fromEntries(Object.entries(n).filter(([id]) => { const i = itemById(id); return i && !owned(i); })))} {go} />
@@ -223,10 +251,30 @@
   <AdSlot slot="shop-bottom" format="rect" />
 </div>
 
+{#if picOf}
+  {@const pi = itemById(picOf.it.id)}
+  <div class="sheet-back" role="presentation" onclick={() => (picOf = null)}></div>
+  <div class="sheet picsheet" role="dialog" aria-label={picOf.it.name}>
+    <button class="quiet closex" aria-label="Close" onclick={() => (picOf = null)}>✕</button>
+    <div class="bigpic"><FoodPic name={picOf.it.name} cat={pi?.cat} size={200} big /></div>
+    <h3 style="margin:8px 0 2px">{picOf.it.name}</h3>
+    <p class="small muted" style="margin:0 0 10px">Buy {n[picOf.it.id] || 1}{pi?.qty ? ` · ${showAmount(pi.qty, app.settings.units === 'metric' ? 'metric' : 'imperial')}` : ''} · {picOf.it.source === 'unpriced' ? 'price not checked yet' : `${fmt(picOf.it.price)} at ${byId[picOf.st.id]?.short || picOf.st.short}`}</p>
+    {#if pi?.have}<button class="ghost wide" onclick={() => { untick(picOf.it.id); picOf = null; }}>Uncheck it</button>
+    {:else}<button class="wide" onclick={() => { tick(picOf.it, picOf.st.id); picOf = null; }}>✓ Got it</button>
+      <button class="ghost wide" style="margin-top:6px" onclick={() => { notThere(picOf.it, picOf.st.id); picOf = null; }}>✗ They didn't have it</button>{/if}
+    <p class="small muted" style="margin:8px 0 0;text-align:center">The photo is a typical one, so your store's brand may look different.</p>
+  </div>
+{/if}
+
 <style>
   .xchip { display: inline-flex; align-items: center; gap: 2px; background: var(--tint); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 13px; }
   .xchip button { padding: 2px 6px; font-size: 14px; }
   .buyqty { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 0 2px; vertical-align: middle; }
   .buyqty button { padding: 2px 8px; font-size: 16px; line-height: 1; }
   .buyqty b { min-width: 1.4em; text-align: center; font-size: 13px; }
+  .notcov { border-color: #f1c8bd; background: #fff8f6; }
+  .picbtn { padding: 0; border: 0; background: none; margin: 0 8px 0 2px; flex: none; align-self: flex-start; line-height: 0; }
+  .picsheet { text-align: center; width: min(380px, calc(100vw - 24px)); }
+  .bigpic { display: grid; place-items: center; padding: 8px 0; }
+  .closex { position: absolute; top: 8px; right: 8px; }
 </style>

@@ -6,7 +6,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, APP_URL } from './config.js';
 import { estimateFor, chainFactor } from './estimate.js';
 import { STORES_SEED, ITEMS_SEED, RECIPES, RECIPE_SERVINGS_SEED, RECIPE_ITEMS_SEED, HOME_DEFAULT, PANTRY_CHECK, SOURCE_URL, TIMELINE, STORAGE } from './seed.js';
 import { neededUnits, planPortions, parseBareMinimum, buildImport, parsePrepGuide, slug_ } from './planner.js';
-import { placeFor, useByFor, covers } from './pantry.js';
+import { placeFor, useByFor, covers, matchItem } from './pantry.js';
 import { NOT_FOUND_DAYS, RECEIPT_FRESH_DAYS } from './receipts.js';
 import { titleMatches_ } from './optimizer.js';
 
@@ -262,6 +262,15 @@ export async function setBuy(id, n) {
   const buy = { ...(app.plan.buy || {}) };
   if (n == null) delete buy[id]; else buy[id] = Math.max(0, Math.round(n));
   await patchPlan({ buy });
+}
+/** The store didn't have it: it moves to "Not covered" on the list, and that store is skipped for it for a while. */
+export async function markNotGot(itemId, storeId) {
+  await patchPlan({ notGot: { ...(app.plan.notGot || {}), [itemId]: storeId || 'any' } });
+  if (storeId) await upsertPrices([{ ...priceRow(itemId, storeId), item_id: itemId, store_id: storeId, not_found_on: today() }]).catch(() => {});
+}
+export async function clearNotGot(itemId) {
+  const x = { ...(app.plan.notGot || {}) }; delete x[itemId];
+  await patchPlan({ notGot: x });
 }
 export async function patchPlan(patch) {
   const { weeks: _old, ...rest } = app.plan;
@@ -571,7 +580,7 @@ export async function startUpcoming(start) {
 export async function savePlan({ household, shape, days, selected, startNewWeek, pantry, sourceUrl }) {
   const { weeks: _old, ...rest } = app.plan;
   const plan = { ...rest, household: Number(household) || 3, days, ...(shape ? { shape } : {}), weekOf: planWeekStart() };
-  if (startNewWeek) { plan.prepDone = {}; plan.timers = {}; plan.buy = {}; plan.extra = Object.fromEntries(Object.entries(plan.extra || {}).filter(([id]) => itemById(id) && !itemById(id).have)); }   // extras you haven't bought yet carry over
+  if (startNewWeek) { plan.prepDone = {}; plan.timers = {}; plan.buy = {}; plan.notGot = {}; plan.extra = Object.fromEntries(Object.entries(plan.extra || {}).filter(([id]) => itemById(id) && !itemById(id).have)); }   // extras you haven't bought yet carry over
   const { error } = await sb.from('week_plan').upsert({ household_id: app.household, data: plan, updated_at: new Date().toISOString() });
   if (error) fail(error);
   app.plan = plan;
@@ -1071,7 +1080,14 @@ export async function saveReceipt(storeId, rows, date) {
 
 /* ---------------- pantry ---------------- */
 /** Is this shopping item already on hand (bought this week, or in the pantry)? */
-export const owned = (i) => i.have || covers(app.pantry, i.id);
+export const owned = (i) => i.have || pantryHas(i);
+/** Is this shopping item in the pantry (and not running low)? Matches by item, or by name for things scanned or typed in
+ *  that never got linked to a shopping item ("Bush's black beans" covers "Black beans"). */
+export function pantryHas(i) {
+  if (!i) return false;
+  if (covers(app.pantry, i.id)) return true;
+  return app.pantry.some((p) => !p.item_id && !['low', 'out'].includes(p.level) && matchItem(p.name, [i]) === i);
+}
 
 let hasBarcodeCol = true;
 export async function addPantry(rows) {

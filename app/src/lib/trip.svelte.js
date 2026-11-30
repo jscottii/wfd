@@ -28,7 +28,7 @@ export async function planTrip() {
   trip.busy = true; trip.error = ''; trip.step = 'Starting…';
   try {
     const s = app.settings, n = need();
-    const items = app.items.filter((i) => n[i.id] > 0 && !owned(i));
+    const items = app.items.filter((i) => n[i.id] > 0 && !owned(i) && !app.plan.notGot?.[i.id]);
     if (!items.length) { trip.result = { empty: true }; return; }
     const enabled = (Array.isArray(s.enabledStores) ? s.enabledStores : String(s.enabledStores || '').split(',')).map((x) => x.trim()).filter(Boolean);
     const stores = app.stores.filter((st) => st.enabled !== false && !!st.address && enabled.includes(st.id) && (!st.bulk || s.costcoMember));

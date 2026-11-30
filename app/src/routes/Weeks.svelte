@@ -1,7 +1,7 @@
 <script>
   import OrderBar from '../components/OrderBar.svelte';
   import { untrack } from 'svelte';
-  import { planWeekStart, app, need, saveWeek, deleteWeek, startUpcoming, toast, owned } from '../lib/db.svelte.js';
+  import { pantryHas, itemById, planWeekStart, app, need, saveWeek, deleteWeek, startUpcoming, toast, owned } from '../lib/db.svelte.js';
   import { onDestroy } from 'svelte';
   import { neededUnits, autoFillPlan } from '../lib/planner.js';
   import { covers } from '../lib/pantry.js';
@@ -73,7 +73,7 @@
   function listFor(w) { return neededUnits(offPlan, { days: w.days }); }
   function summary(n, first) {
     const lines = linesFor(n);
-    const have = first ? lines.filter((l) => covers(app.pantry, l.id)) : [];
+    const have = first ? lines.filter((l) => pantryHas(itemById(l.id) || { id: l.id })) : [];
     const buy = lines.filter((l) => !have.includes(l));
     const cost = buy.reduce((a, l) => a + priceOf(l.id) * l.count, 0);
     return { lines, buy, have, cost };

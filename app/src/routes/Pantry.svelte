@@ -1,4 +1,5 @@
 <script>
+  import { untrack } from 'svelte';
   import Hello from '../components/Hello.svelte';
   import GuestNote from '../components/GuestNote.svelte';
   import AdSlot from '../components/AdSlot.svelte';
@@ -6,7 +7,7 @@
   let scanning = $state(false);
   import { ui } from '../lib/ui.svelte.js';
   $effect(() => { const a = ui.act; if (a === 'pantry') { ui.act = ''; adding = true; setTimeout(() => document.querySelector('.addform textarea')?.focus(), 60); } else if (a === 'scan') { ui.act = ''; scanning = true; } });
-  import { app, addPantry, updatePantry, removePantry, toast, isGuest, listOnly, pantrySizeFills, backfillPantrySizes } from '../lib/db.svelte.js';
+  import { app, addPantry, updatePantry, removePantry, toast, isGuest, listOnly, pantrySizeFills, backfillPantrySizes, need, owned } from '../lib/db.svelte.js';
   import { parseAdd, daysLeft, covers, placeFor, useByFor } from '../lib/pantry.js';
   import { suggest, learn, loadIngredients } from '../lib/fuzzy.js';
   import { pantryMatch, familyOf, completions, offSuggest } from '../lib/foodcats.js';
@@ -60,6 +61,20 @@
   }
   async function addItem(i) { try { await addPantry([{ item_id: i.id }]); toast(`✓ ${i.name}`); } catch (x) { err = x.message; } }
   async function set(p, patch) { try { await updatePantry(p.id, patch); } catch (x) { err = x.message; } }
+  // a pantry change moves things on or off this week's shopping list: say so
+  let listHave = $derived.by(() => { const n = need(); return new Set(app.items.filter((i) => n[i.id] && owned(i)).map((i) => i.id)); });
+  let lastHave = null;
+  $effect(() => { const now = listHave; untrack(() => {
+    if (lastHave) {
+      const off = [...now].filter((id) => !lastHave.has(id)).map((id) => app.items.find((i) => i.id === id)?.name).filter(Boolean);
+      const on = [...lastHave].filter((id) => !now.has(id)).map((id) => app.items.find((i) => i.id === id)?.name).filter(Boolean);
+      const say = (xs) => (xs.length === 1 ? xs[0] : `${xs.length} things`);
+      if (off.length && !on.length) toast(`🛒 ${say(off)} ${off.length === 1 ? 'is' : 'are'} off your shopping list`);
+      else if (on.length && !off.length) toast(`🛒 ${say(on)} ${on.length === 1 ? 'is' : 'are'} back on your shopping list`);
+      else if (on.length && off.length) toast('🛒 Your shopping list is updated');
+    }
+    lastHave = now;
+  }); });
   const sizeFills = $derived(pantrySizeFills());
   let filling = $state(false);
   async function fillSizes() {
