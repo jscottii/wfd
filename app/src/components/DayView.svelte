@@ -1,7 +1,7 @@
 <script>
   // One day's meals, from the calendar. Swipe left for the next day, right for the day before (or use the arrows).
   import { app, recipeById, setDayMeal, addDish, removeDish, dishesIn, toast } from '../lib/db.svelte.js';
-  import AddDish from './AddDish.svelte';
+  import RecipePicker from './RecipePicker.svelte';
   import { ui, openCart } from '../lib/ui.svelte.js';
   import { swipe } from '../lib/swipe.js';
   import Dish from './Dish.svelte';
@@ -40,8 +40,7 @@
   });
   let adding = $state('');
   async function addIt(value) {
-    const m = adding; adding = '';
-    try { await addDish(info.start, info.name, m, value); toast(`✓ Added to ${info.name} ${m}`); } catch (e) { toast(e.message); }
+    try { await addDish(info.start, info.name, adding, value); } catch (e) { toast(e.message); }
   }
   async function dropIt(m, value) { try { await removeDish(info.start, info.name, m, value); } catch (e) { toast(e.message); } }
   async function setMeal(value) {
@@ -101,7 +100,7 @@
       <button class="sheet-row" disabled={busy} onclick={() => setMeal('')}><span style="font-size:24px">🍴</span><span class="grow"><b>Eating out / nothing</b></span></button>
     </div>
   {/if}
-  {#if adding}<AddDish title={`${info.name} · ${adding}`} slot={adding} exclude={info.meals.find((x) => x.m === adding)?.all || []} onpick={addIt} onclose={() => (adding = '')} />{/if}
+  {#if adding}<RecipePicker title={`Add a dish to ${info.name} ${adding}`} exclude={info.meals.find((x) => x.m === adding)?.all || []} carts onpick={addIt} onclose={() => (adding = '')} />{/if}
   <p class="small muted" style="text-align:center;margin:8px 0">Swipe left or right for the next or previous day.</p>
   <button class="ghost" style="width:100%" onclick={() => onweek(info.start, info.start === (app.plan.weekOf || thisMon))}>✏️ {info.planned ? 'Change' : 'Plan'} the week of {parse(info.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</button>
 </div>

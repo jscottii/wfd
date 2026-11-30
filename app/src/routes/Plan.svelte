@@ -3,7 +3,7 @@
   import { swipe } from '../lib/swipe.js';
   import RecipePreview from '../components/RecipePreview.svelte';
   import AdSlot from '../components/AdSlot.svelte';
-  import { app, saveSettings, itemById, recipeById, saveRecipe, cheapestPrice, savePlan, deletePlan, estimateList, toast, suggestionsFor, upvoteSuggestion, useSuggestion, dropSuggestion, iUpvoted, owned, track, importRecipes } from '../lib/db.svelte.js';
+  import { voteWeek, app, saveSettings, itemById, recipeById, saveRecipe, cheapestPrice, savePlan, deletePlan, estimateList, toast, suggestionsFor, upvoteSuggestion, useSuggestion, dropSuggestion, iUpvoted, owned, track, importRecipes } from '../lib/db.svelte.js';
   import { CUISINES, findIdeas, mealDetail, fromMealDb, findByIngredients } from '../lib/discover.js';
   import { pickMix, recipesNeeded, placeRecipes } from '../lib/mix.js';
   import { conflicts, prefsOf } from '../lib/diet.js';
@@ -22,11 +22,18 @@
   // more dishes in the same meal, after the main (and its side)
   const moreOf = (d, m) => (d[m + '_more'] || []).map((v) => ({ v, r: cartOf(v) ? null : recipeById(v), c: cartOf(v) })).filter((x) => x.r || x.c);
   let addTo = $state(null);   // { day, meal }: adding another dish there
-  function addMore(v) { const d = days.find((x) => x.day === addTo.day), m = addTo.meal; if (!d[m]) d[m] = v; else d[m + '_more'] = [...(d[m + '_more'] || []), v]; days = [...days]; manual = true; addTo = null; }
+  // the week, one day at a time: swipe or tap a day to move
+  const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const dateAt = (i) => { const x = new Date(voteWeek() + 'T12:00'); x.setDate(x.getDate() + i); return x; };
+  let dayAt = $state((() => { const i = [0, 1, 2, 3, 4, 5, 6].findIndex((k) => ymdLocal(dateAt(k)) === ymdLocal(new Date())); return i; })());
+  $effect(() => { if (dayAt < shape.from || dayAt > shape.to) dayAt = Math.min(Math.max(dayAt, shape.from), shape.to); });
+  const goDay = (n) => { const k = dayAt + n; if (k >= shape.from && k <= shape.to) dayAt = k; };
+  const dayHas = (d) => [...shape.meals, ...(shape.snack ? ['snack'] : [])].some((m) => d[m]);
+  function addMore(v) { const d = days.find((x) => x.day === addTo.day), m = addTo.meal; if (!d[m]) d[m] = v; else d[m + '_more'] = [...(d[m + '_more'] || []), v]; days = [...days]; manual = true; }
   function dropMore(d, m, v) { d[m + '_more'] = (d[m + '_more'] || []).filter((x) => x !== v); if (!d[m + '_more'].length) delete d[m + '_more']; days = [...days]; manual = true; }
   import MealPicker from '../components/MealPicker.svelte';
   import DayView from '../components/DayView.svelte';
-  import AddDish from '../components/AddDish.svelte';
+  import RecipePicker from '../components/RecipePicker.svelte';
   import HouseVotes from '../components/HouseVotes.svelte';
   let finding = $state(false);
   import { trip, planTrip, chosen as tripPlan } from '../lib/trip.svelte.js';
@@ -412,12 +419,23 @@
   {#if picked.length}
     <div class="card" id="weekgrid" style="scroll-margin-top:60px">
       <h3 style="margin:0">Which meal, which day</h3>
-      <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Tap a meal to see the recipe or change it; swipe left to take it off the plan, swipe right to empty just that spot. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
-      <div class="week">
+      <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Swipe left or right for the next day, or tap a day. Tap a meal to see the recipe or change it. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
+      <div class="dstrip" role="tablist">
         {#each days.slice(shape.from, shape.to + 1) as d, di}
+          {@const k = shape.from + di}
+          <button role="tab" aria-selected={k === dayAt} class:on={k === dayAt} onclick={() => (dayAt = k)}><span>{d.day.slice(0, 3)}</span><b>{dateAt(k).getDate()}</b><i class:has={dayHas(d)}></i></button>
+        {/each}
+      </div>
+      <div class="dnav">
+        <button class="ghost arrow" aria-label="Day before" disabled={dayAt <= shape.from} onclick={() => goDay(-1)}>‹</button>
+        <h3 class="grow" style="margin:0;text-align:center">{dateAt(dayAt).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</h3>
+        <button class="ghost arrow" aria-label="Next day" disabled={dayAt >= shape.to} onclick={() => goDay(1)}>›</button>
+      </div>
+      <div class="week" use:swipe={{ left: dayAt < shape.to ? () => goDay(1) : null, right: dayAt > shape.from ? () => goDay(-1) : null }}>
+        {#each days.slice(shape.from, shape.to + 1) as d, di}{#if shape.from + di === dayAt}
           {@const dayN = [...shape.meals, ...(shape.snack ? ['snack'] : [])].flatMap((m) => [d[m] ? recipeById(d[m]) : null, sideOf(d, m), ...moreOf(d, m).map((x) => x.r)]).filter(Boolean).map((r) => nutritionOf(r)).filter((n) => n?.ok)}
           <div class="wday">
-            <div class="wday-name">{d.day.slice(0, 3)}{#if dayN.length}<span class="wday-tot" title="Estimated, one serving of each meal">{dayN.reduce((a, n) => a + n.kcal, 0)} cal<br>{dayN.reduce((a, n) => a + n.protein, 0)}g protein</span>{/if}</div>
+            {#if dayN.length}<p class="small muted dtot" title="Estimated, one serving of each meal">{dayN.reduce((a, n) => a + n.kcal, 0)} cal · {dayN.reduce((a, n) => a + n.protein, 0)} g protein for the day</p>{/if}
             <div class="wslots">
               {#each [...shape.meals, ...(shape.snack ? ['snack'] : [])] as m}
                 {@const r = d[m] ? recipeById(d[m]) : null}
@@ -431,8 +449,8 @@
                   </div>
                 {:else}
                 <div class="swrap">
-                <span class="sw-l" aria-hidden="true">Empty this spot</span><span class="sw-r" aria-hidden="true">Remove from plan</span>
-                <button class="wslot" class:empty={!r} use:swipe={r ? { left: () => dropFromPlan(r.id), right: () => clearSpot(d, m) } : {}} onclick={() => (r ? (preview = { r, d, m }) : (slotPick = { day: d.day, meal: m }))}>
+                
+                <button class="wslot" class:empty={!r} onclick={() => (r ? (preview = { r, d, m }) : (slotPick = { day: d.day, meal: m }))}>
                   <span class="small muted wmeal">{m[0].toUpperCase() + m.slice(1)}</span>
                   {#if r}
                     <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><Dish {r} size={38} round={8} open={false} /><span class="wname">{short(r)}{#if before} <span class="pill">leftovers</span>{/if}{#if nutritionOf(r)?.ok}{@const n = nutritionOf(r)}<span class="wmac">{n.kcal} cal · {n.protein}P {n.carbs}C {n.fat}F</span>{/if}</span></span>
@@ -461,7 +479,7 @@
               {/each}
             </div>
           </div>
-        {/each}
+        {/if}{/each}
       </div>
       {#if weekN}
         <div class="wk-sum">
@@ -487,7 +505,7 @@
       ]} />
     {/if}
     {#if undo}<div class="undo-bar" role="status"><span>{undo}</span><button class="quiet" onclick={undoIt}>Undo</button></div>{/if}
-    {#if addTo}<AddDish title={`${addTo.day} · ${addTo.meal}`} slot={addTo.meal} exclude={(() => { const d = days.find((x) => x.day === addTo.day); return [d[addTo.meal], d[addTo.meal + '_side'], ...(d[addTo.meal + '_more'] || [])].filter(Boolean); })()} onpick={addMore} onclose={() => (addTo = null)} />{/if}
+    {#if addTo}<RecipePicker title={`Add a dish to ${addTo.day} ${addTo.meal}`} exclude={(() => { const d = days.find((x) => x.day === addTo.day); return [d[addTo.meal], d[addTo.meal + '_side'], ...(d[addTo.meal + '_more'] || [])].filter(Boolean); })()} carts onpick={addMore} onclose={() => (addTo = null)} />{/if}
     {#if slotPick}
       {@const sd = days.find((x) => x.day === slotPick.day)}
       <div class="sheet-back" role="presentation" onclick={() => (slotPick = null)}></div>
@@ -542,4 +560,19 @@
   .pan-pick { margin: 10px 0; padding: 10px; border-radius: 12px; background: var(--accent-soft); }
   .pan-pick .cnt { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; }
   .pan-pick .soon { font-size: 10px; color: #b45309; font-weight: 700; }
+  .dstrip { display: flex; gap: 4px; margin: 0 0 6px; }
+  .dstrip button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0 5px; border-radius: 12px; background: var(--card); color: var(--ink); border: 1px solid var(--line); font-weight: 500; min-width: 0; }
+  .dstrip button span { font-size: 11px; color: var(--muted); }
+  .dstrip button b { font-size: 16px; }
+  .dstrip button i { width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+  .dstrip button i.has { background: var(--accent); }
+  .dstrip button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .dstrip button.on span { color: #fff; opacity: .85; }
+  .dstrip button.on i.has { background: #fff; }
+  .dnav { display: flex; align-items: center; gap: 8px; margin: 4px 0 8px; }
+  .dnav .arrow { font-size: 24px; padding: 2px 14px; line-height: 1; }
+  .dnav .arrow:disabled { opacity: .3; }
+  .week { touch-action: pan-y; min-height: 200px; }
+  #weekgrid .wday { display: block; }
+  .dtot { text-align: center; margin: -4px 0 8px; }
 </style>

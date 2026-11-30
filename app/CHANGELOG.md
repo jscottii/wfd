@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.39.0 - Nov 29, 2026
+- "Which meal, which day" on Plan now shows one day at a time. Swipe left or right for the next or previous day, use the arrows, or tap a day in the strip across the top. A dot under a day means it has meals planned.
+- To empty a meal or take a recipe off the plan, tap the meal and pick it from there. (Swiping a meal used to do this, but swiping now moves between days.)
+- "Add another dish" opens the same recipe picker as everywhere else: your recipes, Find new, or a link. There's also a Special tab for special meals. It stays open so you can add a few dishes in a row.
+
 ## 1.38.0 - Nov 29, 2026
 - Scanned pantry items now keep their barcode, so scanning the same product again tops up the one you have instead of adding a second row. (Needs the new pantry barcode column in the database. Until it's added, scans save the same way they did before.)
 - On Plan, extra dishes now sit right under their meal, above any house suggestions.
