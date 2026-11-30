@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.44.0 - Nov 30, 2026
+- Costco can show up in your trip now. Before, it was left out for three reasons: it was off unless you were set as a member, it needed a saved address, and it never got a price unless you'd entered one. Now WFD finds the nearest Costco on its own, and estimates Costco prices from what things cost elsewhere.
+- Costco prices are estimated the way you'd actually buy there. For things that keep (pantry, frozen, household), it counts the lower price per unit, since the rest goes in your pantry. For fresh food, you pay for the whole bigger pack, so Costco only wins when you need a lot of it.
+- If Costco isn't in your trip, the Shop page says why ("you're not set as a member" or "turned off"), with one tap to include it.
+
 ## 1.43.0 - Nov 30, 2026
 - The shopping list shows what each item is for. Things for this week's recipes say which ones ("For Farro Bowl, Pulled Chicken"). Everyday groceries say "Weekly staple" or "You added it".
 - New buttons above the list to show everything, just what's for recipes, or just groceries.

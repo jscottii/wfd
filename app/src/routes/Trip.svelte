@@ -5,7 +5,7 @@
   import InstallApp from '../components/InstallApp.svelte';
   import { install } from '../lib/install.svelte.js';
   let hideInstall = $state(localStorage.getItem('mp-hide-install') === '1' || matchMedia('(min-width: 900px)').matches);
-  import { whyOnList, addPantry, removePantry, planWeekStart, markNotGot, clearNotGot, storeById, pantryHas, app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
+  import { saveStore, whyOnList, addPantry, removePantry, planWeekStart, markNotGot, clearNotGot, storeById, pantryHas, app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
   import CartEditor from '../components/CartEditor.svelte';
   import OrderBar from '../components/OrderBar.svelte';
   import { linesFor } from '../lib/order.js';
@@ -57,6 +57,23 @@
   let toGo = $derived(plan ? plan.stores.reduce((a, st) => a + st.items.filter((it) => !itemById(it.id)?.have).reduce((b, it) => b + (it.price || 0), 0), 0) : 0);
   let editing = $state('');
   let picOf = $state(null);
+  // Costco left out of the trip: say why, with a one-tap fix
+  let costco = $derived(app.stores.find((x) => x.bulk));
+  let costcoWhy = $derived.by(() => {
+    if (!costco) return '';
+    const en = Array.isArray(app.settings.enabledStores) ? app.settings.enabledStores : String(app.settings.enabledStores || '').split(',');
+    if (!app.settings.costcoMember) return 'member';
+    if (costco.enabled === false || !en.includes(costco.id)) return 'off';
+    return '';
+  });
+  async function useCostco() {
+    try {
+      const en = Array.isArray(app.settings.enabledStores) ? app.settings.enabledStores : String(app.settings.enabledStores || '').split(',').filter(Boolean);
+      await saveSettings({ costcoMember: true, enabledStores: [...new Set([...en, costco.id])] });
+      if (costco.enabled === false) { costco.enabled = true; await saveStore(costco); }
+      trip.result = null; toast('Costco is in. Re-planning your trip…');
+    } catch (e) { toast(e.message); }
+  }
   // what each item is for: a recipe this week, or your everyday groceries (staples and things you added)
   let why = $derived(whyOnList());
   let show = $state('all');   // all | recipes | groceries
@@ -216,6 +233,9 @@
       <button class:on={show === 'recipes'} onclick={() => (show = 'recipes')}>🍽️ For recipes</button>
       <button class:on={show === 'groceries'} onclick={() => (show = 'groceries')}>🧺 Groceries</button>
     </div>
+    {#if costcoWhy}
+      <p class="small costconote">{costcoWhy === 'member' ? "Costco isn't in this trip because you're not set as a member." : 'Costco is turned off in your stores.'} <button class="quiet small" onclick={useCostco}>{costcoWhy === 'member' ? "I'm a member, include it" : 'Turn it on'}</button></p>
+    {/if}
     <p class="small muted" style="margin:4px 2px 8px">Swipe an item right if you already have it (it goes in your pantry), or left to take it off this week's list.</p>
     {#each plan.stores as st, i}
       {@const loc = byId[st.id]}
@@ -328,6 +348,8 @@
   .whyline.rec { color: #8a5a00; }
   .whyseg { margin: 6px 0 2px; }
   .whyseg button { font-size: 13px; }
+  .costconote { margin: 4px 2px; color: var(--muted); }
+  .costconote .quiet { padding: 0 4px; font-weight: 700; }
   .notcov { border-color: #f1c8bd; background: #fff8f6; }
   .picbtn { padding: 0; border: 0; background: none; margin: 0 8px 0 2px; flex: none; align-self: flex-start; line-height: 0; }
   .picsheet { text-align: center; width: min(380px, calc(100vw - 24px)); }

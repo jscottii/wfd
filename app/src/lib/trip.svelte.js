@@ -23,6 +23,16 @@ export function useMyLocation() {
   });
 }
 
+/** A Costco-style estimate from what the item costs elsewhere for what you need (`regular`).
+ *  Things that keep (pantry, frozen, household): the leftover goes in the pantry, so count the lower unit price.
+ *  Fresh food: you pay for the whole bigger pack (about 2½ regular ones), so it only wins when you need a lot. */
+function bulkPrice(regular, it, packs, st, pack = '') {
+  const f = chainFactor(st);
+  const fresh = /produce|dairy|bakery|meat|seafood|deli/i.test(it.cat || '');
+  if (!fresh) return { price: Math.round(regular * f * 100) / 100, source: 'estimate', matched: 'bulk pack, the rest keeps' + (pack ? ` (${pack})` : '') };
+  if (packs < 2) return null;   // a big pack of something fresh for one recipe: you'd throw most of it out
+  return { price: Math.round((regular / packs) * Math.max(packs, 2.5) * f * 100) / 100, source: 'estimate', matched: `bulk pack (about ${Math.max(packs, 2.5)} regular ones)` };
+}
 export async function planTrip() {
   if (trip.busy) return;
   trip.busy = true; trip.error = ''; trip.step = 'Starting…';
@@ -31,7 +41,8 @@ export async function planTrip() {
     const items = app.items.filter((i) => n[i.id] > 0 && !owned(i) && !app.plan.notGot?.[i.id]);
     if (!items.length) { trip.result = { empty: true }; return; }
     const enabled = (Array.isArray(s.enabledStores) ? s.enabledStores : String(s.enabledStores || '').split(',')).map((x) => x.trim()).filter(Boolean);
-    const stores = app.stores.filter((st) => st.enabled !== false && !!st.address && enabled.includes(st.id) && (!st.bulk || s.costcoMember));
+    // a store with no saved address still counts when WFD looks up the nearest location of each chain (Costco usually has none saved)
+    const stores = app.stores.filter((st) => st.enabled !== false && (!!st.address || s.nearestStores !== false) && enabled.includes(st.id) && (!st.bulk || s.costcoMember));
     // starting somewhere other than home ("Here" or a typed address): use the stores near that place, and "come back" means back there
     const away = trip.start !== 'home';
     const start = startAddress(), home = away ? start : s.homeAddress;
@@ -57,7 +68,11 @@ export async function planTrip() {
       const known = Object.entries(row).filter(([sid, e]) => e && e.price > 0 && !e.notFound && level[sid] == null).map(([, e]) => e.price).sort((a, b) => a - b);
       if (!known.length) return;
       const mid = known[Math.floor(known.length / 2)];
-      nm.stores.forEach((st) => { if (level[st.id] != null && !(row[st.id]?.price > 0)) row[st.id] = { price: Math.round(mid * level[st.id] * 100) / 100, source: 'estimate' }; });
+      nm.stores.forEach((st) => {
+        if (row[st.id]?.price > 0 || row[st.id]?.notFound) return;
+        if (st.bulk && level[st.id] == null && s.costcoMode !== 'unit') { const b = bulkPrice(mid, it, n[it.id] || 1, st); if (b) row[st.id] = b; return; }
+        if (level[st.id] != null) row[st.id] = { price: Math.round(mid * level[st.id] * 100) / 100, source: 'estimate' };
+      });
     });
     // items nobody has priced: a typical-price estimate, adjusted for each chain (cheaper at Costco, pricier at Safeway…)
     items.forEach((it) => {
@@ -65,7 +80,13 @@ export async function planTrip() {
       if (Object.values(row).some((e) => e && e.price > 0 && !e.notFound)) return;
       const est = estimateFor(it.name, it.cat); if (!est) return;
       const packs = n[it.id] || 1;
-      nm.stores.forEach((st) => { if (!(row[st.id] && row[st.id].notFound) && (!st.bulk || s.costcoMode === 'unit')) row[st.id] = { price: Math.round(est.price * packs * chainFactor(st) * 100) / 100, source: 'estimate', matched: est.pack }; });
+      nm.stores.forEach((st) => {
+        if (row[st.id] && row[st.id].notFound) return;
+        // Costco sells bigger packs: about 2½ regular packs at a lower unit price. Worth it when you need a lot,
+        // and for things that keep (not a little fresh produce you'd throw out)
+        if (st.bulk && s.costcoMode !== 'unit') { const b = bulkPrice(est.price * packs, it, packs, st, est.pack); if (b) row[st.id] = b; return; }
+        row[st.id] = { price: Math.round(est.price * packs * chainFactor(st) * 100) / 100, source: 'estimate', matched: est.pack };
+      });
     });
     // anything still unpriced: place it at a stop you're making anyway
     items.forEach((it) => {
