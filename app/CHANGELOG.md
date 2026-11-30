@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.32.0 — Nov 29, 2026
+- **Staples:** set the things you buy every week (milk, eggs, bananas…) once, and they go on every week's list on their own, even without a meal plan. Find them on Shop under ⭐ Staples, or tap the WFD button → Edit staples. Change how many with − and +, or ✕ to stop. When adding to the list, tick "⭐ Every week" to make something a staple.
+
 ## 1.31.1 — Nov 29, 2026
 - The barcode scanner turns the camera on by itself once you've allowed camera access; no more tapping "Start camera" every time.
 

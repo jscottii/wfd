@@ -39,6 +39,8 @@ function needFor(recipes, plan) {
   }
   // things you added to the list yourself, not tied to any meal
   for (const [id, v] of Object.entries(plan.extra || {})) if (v > 0 && itemById(id)) n[id] = (n[id] || 0) + v;
+  // staples: at least the usual amount, every week (a meal that needs more still wins)
+  for (const [id, v] of Object.entries(app.settings.staples || {})) if (v > 0 && itemById(id)) n[id] = Math.max(n[id] || 0, v);
   // amounts you changed on the shopping list win (0 = don't buy it this week)
   for (const [id, v] of Object.entries(plan.buy || {})) { if (!(id in n)) continue; if (v > 0) n[id] = v; else delete n[id]; }
   return n;
@@ -198,6 +200,38 @@ export async function setHouseholdSize(n) {
 /** Change a few fields of this week's plan (e.g. swap two nights, the serving time, where you're cooking). */
 /** Change how many of an item to buy this week (null = back to what the recipes need). */
 /** Add things to the shopping list that aren't part of any meal ("paper towels, 2 milk"). Matches your items (typos are fine) or makes new ones. */
+/** Turn typed text ("2 milk, eggs") into shopping items, creating any new ones: [{ id, count, name }]. */
+async function itemsFromText(text) {
+  const out = [];
+  for (const row of parseAdd(text, app.items)) {
+    let id = row.item_id;
+    if (!id) {
+      const base = row.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item';
+      id = base; let k = 2; while (itemById(id)) id = base + '-' + k++;
+      const word = row.name.toLowerCase().split(/[^a-z]+/).filter((w) => w.length >= 3).pop() || row.name.toLowerCase();
+      const r = { id, cat: estimateFor(row.name)?.cat || 'Other', name: row.name.charAt(0).toUpperCase() + row.name.slice(1), qty: '1', q: row.name.toLowerCase(), must: [word], units: 1 };
+      const { error } = await sb.from('items').insert(r); if (error) fail(error);
+      app.items.push(toItem(r));
+    }
+    out.push({ id, count: Math.max(1, Math.round(Number(String(row.amount).match(/^\d+/)?.[0]) || 1)), name: itemById(id)?.name || row.name });
+  }
+  return out;
+}
+// ── staples: things the household buys every week (milk, eggs, bananas…); they go on every week's list on their own ──
+export const staples = () => app.settings.staples || {};
+export async function addStaples(text) {
+  const rows = await itemsFromText(text);
+  if (rows.length) await mutateSettings((cur) => { const st = { ...(cur.staples || {}) }; rows.forEach((r) => (st[r.id] = Math.max(st[r.id] || 0, r.count))); return { ...cur, staples: st }; });
+  // if it was switched off for this week, put it back
+  const buy = { ...(app.plan.buy || {}) }; let changed = false;
+  rows.forEach((r) => { if (buy[r.id] === 0) { delete buy[r.id]; changed = true; } });
+  if (changed) await patchPlan({ buy });
+  track('staple_add', { n: rows.length });
+  return rows.map((r) => r.name);
+}
+export async function setStaple(id, n) {
+  await mutateSettings((cur) => { const st = { ...(cur.staples || {}) }; if (n > 0) st[id] = Math.round(n); else delete st[id]; return { ...cur, staples: st }; });
+}
 export async function addExtras(text) {
   const extra = { ...(app.plan.extra || {}) }, buy = { ...(app.plan.buy || {}) }, added = [];
   for (const row of parseAdd(text, app.items)) {

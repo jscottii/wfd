@@ -1,11 +1,11 @@
 <script>
   // The round WFD button in the middle of the bottom bar. Tap it for the things you can add from this page.
-  import { app, addExtras, toast, isGuest, listOnly } from '../lib/db.svelte.js';
+  import { app, addExtras, addStaples, toast, isGuest, listOnly } from '../lib/db.svelte.js';
   import { ui } from '../lib/ui.svelte.js';
   import { trip } from '../lib/trip.svelte.js';
   let { page, go } = $props();
   const wide = matchMedia('(min-width: 900px)');
-  let open = $state(false), quick = $state(false), text = $state(''), busy = $state(false);
+  let open = $state(false), quick = $state(false), text = $state(''), busy = $state(false), weekly = $state(false);
 
   // [id, icon, label, page it happens on]
   const A = {
@@ -19,19 +19,20 @@
     lists: ['lists', '📋', 'Switch list'],
     receipt: ['receipt', '🧾', 'Scan a receipt'],
     ahead: ['ahead', '📅', 'Plan ahead'],
+    staple: ['staple', '⭐', 'Edit staples', 'trip'],
     soon: ['soon', '⏰', 'Use what expires soon', 'plan'],
   };
   // at most three, and only what fits the page you're on
   const BY_PAGE = {
     plan: ['pick', 'recipe', 'ahead'],
-    trip: ['list', 'lists', 'receipt'],
+    trip: ['list', 'staple', 'lists'],
     pantry: ['pantry', 'scan', 'soon'],
     recipes: ['recipe', 'find', 'write'],
     prep: ['list'],
     more: ['list', 'pantry', 'recipe'],
     prices: ['list'],
   };
-  const LIST_MODE = { trip: ['list', 'lists', 'receipt'], pantry: ['pantry', 'scan', 'list'], more: ['list', 'pantry'], prices: ['list', 'lists'] };
+  const LIST_MODE = { trip: ['list', 'staple', 'lists'], pantry: ['pantry', 'scan', 'list'], more: ['list', 'pantry'], prices: ['list', 'lists'] };
   let items = $derived(((listOnly() ? LIST_MODE : BY_PAGE)[page] || ['list']).map((k) => A[k]).filter((a) => !(isGuest() && (a[0] === 'pantry' || a[0] === 'scan'))));
 
   function run([id, , , where]) {
@@ -51,7 +52,7 @@
   async function addToList(e) {
     e?.preventDefault(); if (!text.trim()) return;
     busy = true;
-    try { const a = await addExtras(text); toast(`✓ Added ${a.join(', ')} to the list`); text = ''; quick = false; trip.result = null; } catch (x) { toast(x.message); }
+    try { const a = weekly ? await addStaples(text) : await addExtras(text); toast(weekly ? `⭐ ${a.join(', ')} will be on every week's list` : `✓ Added ${a.join(', ')} to the list`); text = ''; quick = false; weekly = false; trip.result = null; } catch (x) { toast(x.message); }
     busy = false;
   }
   $effect(() => { const k = (e) => e.key === 'Escape' && ((open = false), (quick = false)); addEventListener('keydown', k); return () => removeEventListener('keydown', k); });
@@ -77,6 +78,7 @@
     <p class="small muted" style="margin:0 0 8px">Anything you want to buy, for a meal or not.</p>
     <!-- svelte-ignore a11y_autofocus -->
     <input bind:value={text} autofocus placeholder="paper towels, 2 milk, bananas…" enterkeyhint="done" autocomplete="off" />
+    <label class="row small" style="gap:8px;margin-top:8px;flex-wrap:nowrap;align-items:center"><input type="checkbox" style="width:auto;flex:none" bind:checked={weekly} /> ⭐ Every week (make it a staple)</label>
     <div class="row" style="margin-top:10px"><button disabled={busy || !text.trim()}>{#if busy}<span class="spinner"></span>{/if} Add</button><button type="button" class="quiet" onclick={() => (quick = false)}>Cancel</button></div>
   </form>
 {/if}

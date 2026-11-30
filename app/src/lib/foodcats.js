@@ -61,14 +61,17 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 let base = null;
 const ABSTRACT = new Set(['vegetables', 'spices', 'herbs', 'sauces', 'baking', 'canned', 'frozen', 'snacks', 'drinks', 'protein', 'meat', 'dairy', 'grains', 'poultry', 'seafood', 'sweeteners', 'greens', 'citrus', 'berries', 'fruit', 'oil', 'nuts', 'beans', 'fish']);
 const everyday = () => base || (base = [...new Set(Object.values(FAMILIES).flat().filter((w) => !ABSTRACT.has(w)).map(cap))]);
+// what most kitchens buy, so these come first when they fit what you typed
+const COMMON = new Set('milk eggs bread butter cheese chicken rice pasta bananas banana apples onions garlic potatoes tomatoes carrots lettuce spinach yogurt coffee cereal flour sugar salt olive oil ground beef bacon orange juice lemons limes avocado broccoli strawberries blueberries grapes beans tortillas peanut butter oats'.split(' '));
+const rank = (x) => (COMMON.has(x.toLowerCase()) ? 0 : 1) * 100 + x.length;
 /** Up to `n` ingredient names that fit what you've typed so far: names starting with it first, then any word starting with it. */
 export function completions(typed, extra = [], n = 6) {
   const t = norm(typed); if (t.length < 1) return [];
   const all = [...new Set([...extra.map((x) => String(x || '').trim()).filter(Boolean), ...everyday()])];
   const seen = new Set(), out = [];
   const push = (x) => { const k = x.toLowerCase(); if (!seen.has(k) && k !== t) { seen.add(k); out.push(x); } };
-  all.filter((x) => norm(x).startsWith(t)).sort((a, b) => a.length - b.length).forEach(push);
-  all.filter((x) => norm(x).split(' ').some((w) => w.startsWith(t))).sort((a, b) => a.length - b.length).forEach(push);
+  all.filter((x) => norm(x).startsWith(t)).sort((a, b) => rank(a) - rank(b)).forEach(push);
+  all.filter((x) => norm(x).split(' ').some((w) => w.startsWith(t))).sort((a, b) => rank(a) - rank(b)).forEach(push);
   if (t.length >= 3) all.filter((x) => norm(x).includes(t)).forEach(push);
   return out.slice(0, n);
 }

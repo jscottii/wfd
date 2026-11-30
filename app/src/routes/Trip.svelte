@@ -1,4 +1,5 @@
 <script>
+  import Staples from '../components/Staples.svelte';
   import Hello from '../components/Hello.svelte';
   import AdSlot from '../components/AdSlot.svelte';
   import InstallApp from '../components/InstallApp.svelte';
@@ -114,6 +115,7 @@
     <p class="small muted" style="margin:8px 0 0">{trip.start === 'home' ? 'Each chain uses its location nearest to home.' : 'Uses each chain’s store nearest to where you start (not near home); chains with no store nearby are left out.'}</p>
   </div>
 
+  {#if ui.cart === 'home'}<Staples />{/if}
   {#if trip.error}<div class="err">⚠️ {trip.error} <button class="quiet" onclick={() => { trip.error = ''; planTrip(); }}>Try again</button></div>{/if}
 
   {#if trip.busy}
