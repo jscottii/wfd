@@ -22,7 +22,7 @@ const ADSENSE_SLOT = (readFileSync(new URL('./src/lib/config.js', import.meta.ur
 const publicSite = () => ({
   name: 'public-site',
   transformIndexHtml: (html) => html
-    .replace('<meta name="robots" content="noindex" />', `<meta name="description" content="Plan the week, shop it in the fewest, cheapest stops, and cook it all at once. Free meal planner with shopping lists priced across your stores." />\n    <link rel="canonical" href="${SITE_URL}" />`)
+    .replace('<meta name="robots" content="noindex" />', `<meta name="description" content="A free meal planner. Plan the week once, then shop it from one list priced across the stores near you." />\n    <link rel="canonical" href="${SITE_URL}" />`)
     .replace('<div id="app"></div>', `<style>${landingCss()}</style>\n    ${landingHtml()}\n    <div id="app"></div>`),
   generateBundle() { for (const [fileName, source] of publicFiles({ site: SITE_URL, ads: { client: ADSENSE_CLIENT, slot: ADSENSE_APPROVED ? ADSENSE_SLOT : '' } })) this.emitFile({ type: 'asset', fileName, source }); },
 });
@@ -50,7 +50,7 @@ export default defineConfig(({ mode }) => ({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'WFD Meals', short_name: 'WFD Meals', description: 'Plan the week, shop it in the fewest, cheapest stops, and cook it all at once.',
+        name: 'WFD Meals', short_name: 'WFD Meals', description: 'Plan the week once, then shop it from one list priced across your stores.',
         theme_color: '#1f5fd1', background_color: '#f6f4ee', display: 'standalone', start_url: BASE, scope: BASE,
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },

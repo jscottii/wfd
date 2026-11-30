@@ -73,31 +73,31 @@ export const GUIDES = [
     slug: 'plan-a-week-of-dinners', title: 'How to plan a week of dinners in 15 minutes',
     summary: 'A simple routine that turns "what\'s for dinner?" into a decision you make once a week.',
     body: `
-<p>Most of the stress of weeknight dinners isn't cooking. It's deciding, every single evening, while everyone is hungry. Planning once a week moves that decision to a calm moment and makes shopping faster too. Here's a routine that takes about fifteen minutes.</p>
+<p>The hardest part of weeknight dinners is usually deciding what to make, every evening, while everyone's hungry. Plan once a week and you make that call when things are calm. Shopping gets faster too. This routine takes about fifteen minutes.</p>
 <h2>1. Look at the week first, not the recipes</h2>
 <p>Before picking a single meal, look at the calendar. Which nights are busy with practice, late meetings or plans out? Those nights need something that's already made or takes under 20 minutes. A calmer night can handle a recipe that takes longer. Write down how many dinners you actually need. It's often five, not seven.</p>
 <h2>2. Pick from a short list of favorites</h2>
 <p>Keep a running list of 15 to 20 meals your household already likes. Each week, choose most of your dinners from that list and add one new recipe at most. New recipes take longer to shop for and cook, so one is plenty.</p>
 <h2>3. Cook once, eat twice</h2>
-<p>Choose at least one meal that makes extra on purpose: a big pot of chili, a double pan of baked ziti, or extra rice for fried rice later in the week. Leftovers are a planned dinner, not an accident.</p>
+<p>Choose at least one meal that makes extra on purpose: a big pot of chili, a double pan of baked ziti, or extra rice for fried rice later in the week. Count those leftovers as one of the week's dinners when you plan.</p>
 <h2>4. Share ingredients across meals</h2>
 <p>If Monday's fajitas need a bag of peppers and Thursday's fried rice needs vegetables too, buy once and use them up. Overlapping ingredients cut waste and cost. A bunch of cilantro or a head of cabbage can show up in two meals instead of wilting in the drawer.</p>
 <h2>5. Check what you already have</h2>
 <p>Before writing the list, look in the fridge, freezer and pantry. Anything that needs using soon should shape the plan. Half a bag of spinach becomes baked ziti; leftover rice becomes fried rice.</p>
 <h2>6. Write the list by store section</h2>
 <p>Group the list the way the store is laid out: produce, meat, dairy, pantry, frozen. You'll walk through once instead of zig-zagging back for the one thing you missed.</p>
-<p>WFD does most of this for you: it spreads your picks across the week, notices leftovers, checks your pantry, and builds the list sorted by store, with prices.</p>`,
+<p>In WFD, you pick the meals and it spreads them over the week and plans the leftovers. Your shopping list comes out sorted by store, with prices.</p>`,
   },
   {
     slug: 'meal-prep-for-beginners', title: 'Meal prep for beginners: a Sunday game plan',
     summary: 'How to cook several meals in one session without spending the whole day in the kitchen.',
     body: `
-<p>Meal prep doesn't mean eating the same chicken and rice five days in a row. The goal is to do the slow parts once, so weeknight meals come together in minutes. A two-hour session on the weekend can cover most of the week.</p>
+<p>Meal prep can be a lot more than five boxes of the same chicken and rice. The idea is to do the slow parts once, so weeknight meals come together in minutes. A two-hour session on the weekend can cover most of the week.</p>
 <h2>Start the longest things first</h2>
 <p>Anything that bakes, roasts or simmers goes first, because it cooks while you do other work. Preheat the oven before you do anything else. Get rice or grains going, put a sheet pan of vegetables in the oven, and start a pot of chili on the stove. Then chop while they cook.</p>
 <h2>Use the oven and stove at the same time</h2>
 <p>A good session keeps every burner and the oven busy. While something roasts at 425°F, a pot simmers on one burner and a skillet browns meat on another. Recipes that share an oven temperature can go in together.</p>
-<h2>Prep components, not just meals</h2>
+<h2>Prep the parts of meals</h2>
 <p>Cooked grains, roasted vegetables, a batch of shredded chicken and one or two sauces can be combined in different ways all week: bowls one night, tacos the next, a salad for lunch. Components stay more interesting than five identical boxes.</p>
 <h2>Cool food quickly, then store it</h2>
 <p>Spread hot food into shallow containers so it cools faster, and get it into the fridge within two hours of cooking. Label containers with the date. Most cooked dishes keep three to four days in the fridge. Freeze anything you won't eat by then.</p>
@@ -111,7 +111,7 @@ export const GUIDES = [
     body: `
 <p>Coupons and deal-hunting can save money, but they take time most families don't have. These habits lower the grocery bill without any extra work once they become routine.</p>
 <h2>Shop from a plan, not from the aisles</h2>
-<p>The single biggest saver is walking in with a list built from your week's meals. Unplanned buying is where budgets leak: the extra snacks, the second jar of something you already had.</p>
+<p>What saves the most is walking in with a list built from your week's meals. Unplanned buying is where budgets leak: the extra snacks, the second jar of something you already had.</p>
 <h2>Know where things are cheapest</h2>
 <p>Prices for the same item can differ a lot between stores in the same town. Staples like rice, beans, oil, spices and canned tomatoes are often much cheaper at warehouse or discount stores, while produce may be cheaper elsewhere. Splitting a list between two stores can save real money, as long as the extra drive is worth it.</p>
 <h2>Count the drive</h2>
@@ -122,7 +122,7 @@ export const GUIDES = [
 <p>Food you throw away is money spent twice. Check the fridge and pantry before planning, and build at least one meal around what needs using up.</p>
 <h2>Swap brands on the basics</h2>
 <p>Store brands of flour, sugar, canned goods, frozen vegetables and dairy are usually made to the same standards for less. Save the name brands for the few things where you notice a difference.</p>
-<p>WFD compares your stores item by item, adds in the gas, and plans the cheapest route, so the list tells you where to buy each thing.</p>`,
+<p>WFD compares prices at your stores item by item and counts the gas, so your list tells you where to buy each thing.</p>`,
   },
   {
     slug: 'read-a-flow-chart-recipe', title: 'Flow chart recipes: see a whole recipe at a glance',

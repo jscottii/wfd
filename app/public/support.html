@@ -5,7 +5,7 @@
 <body>
 <a href="./" onclick="if(history.length>1&&document.referrer&&new URL(document.referrer).origin===location.origin){event.preventDefault();history.back();}" style="display:inline-flex;align-items:center;gap:6px;font-weight:600;text-decoration:none;margin-bottom:8px">← Back to WFD</a>
 <h1>WFD Support</h1>
-<p>Need help, found a bug, or have an idea? Use <b>Contact us</b> at the bottom of <b>More</b> in the app, or the form below, or email <a href="mailto:support@wfdmeals.app">support@wfdmeals.app</a>. Add your email if you'd like a reply.</p>
+<p>Need help, or found something broken? Use <b>Contact us</b> at the bottom of <b>More</b> in the app, fill in the form below, or email <a href="mailto:support@wfdmeals.app">support@wfdmeals.app</a>. Add your email if you'd like a reply.</p>
 <form id="f" style="background:#fff;border:1px solid #e2e1da;border-radius:12px;padding:16px">
   <label>What's it about?<br><select name="kind" style="width:100%;padding:8px;margin:4px 0 10px"><option value="help">I need help</option><option value="bug">Something's broken</option><option value="idea">Idea</option><option value="feedback">Feedback</option></select></label>
   <label>Message<br><textarea name="message" rows="5" required minlength="2" maxlength="4000" style="width:100%;padding:8px;margin:4px 0 10px;box-sizing:border-box"></textarea></label>
@@ -19,7 +19,7 @@ document.getElementById('f').addEventListener('submit', async (e) => {
   const body = { kind: f.kind.value, message: f.message.value.trim(), reply_to: f.reply_to.value.trim() || null, page: 'support' };
   m.textContent = 'Sending…';
   const r = await fetch('https://osyhpifmegqotdfdlave.supabase.co/rest/v1/feedback', { method: 'POST', headers: { apikey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zeWhwaWZtZWdxb3RkZmRsYXZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5ODUzNjksImV4cCI6MjExMDU2MTM2OX0.0TuNBUobM0j6cgJQrtiWdTpXoCoiOftxwn_rmfyLPxg', Authorization: 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im9zeWhwaWZtZWdxb3RkZmRsYXZlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ5ODUzNjksImV4cCI6MjExMDU2MTM2OX0.0TuNBUobM0j6cgJQrtiWdTpXoCoiOftxwn_rmfyLPxg', 'Content-Type': 'application/json', Prefer: 'return=minimal' }, body: JSON.stringify(body) });
-  m.textContent = r.ok ? '✓ Thanks — we got it.' : 'Sorry, that didn’t send. Please try again in a minute.';
+  m.textContent = r.ok ? '✓ Thanks, we got it.' : 'Sorry, that didn’t send. Please try again in a minute.';
   if (r.ok) f.reset();
 });
 </script>
@@ -30,4 +30,5 @@ document.getElementById('f').addEventListener('submit', async (e) => {
 <p><b>Timers don't ring.</b> Allow notifications for WFD in your phone's Settings. In the app, keep "Keep screen on" switched on during cook day.</p>
 <p><b>Prices look wrong.</b> Tap a price on the Prices screen to set it yourself, or check a receipt; receipt prices are used first.</p>
 <p><b>How do I delete my account?</b> <b>More → Settings → Delete my account</b>. See our <a href="privacy.html">privacy policy</a>.</p>
+<p style="margin-top:32px;color:#667085;font-size:14px">© 2026 WFD Meals</p>
 </body></html>

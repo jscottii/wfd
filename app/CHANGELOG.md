@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.40.6 - Nov 29, 2026
+- A © line at the bottom of every screen, and on the privacy and help pages.
+- Cleaned up the wording on the home page, recipes, guides, about page and help page so it reads plainer.
+- The privacy policy now says scanned barcodes are saved with your pantry items.
+
 ## 1.40.5 - Nov 29, 2026
 - Plan skips days that are already over. Midweek, the week starts today (on a Wednesday you plan Wednesday to Friday), and Plan says which days it skipped. From your last planned day of the week (usually Friday) on, you're planning next week.
 - The update message is now a small see-through bubble that pops in at the top, instead of a bar across the screen.

@@ -108,15 +108,15 @@ const guideTile = (g) => `<a class="card tile" href="/guides/${g.slug}/"><h3>${e
 export function landingHtml() {
   return `<div id="landing">${nav}<main class="wrap">
 <section class="hero"><h1>What's for dinner? Sorted for the week.</h1>
-<p>WFD plans your week of meals, builds one shopping list priced across your nearby stores with the cheapest route, and walks you through cooking it all at once.</p>
+<p>Pick the week's meals once. WFD turns them into one shopping list priced at the stores near you, plus a step-by-step plan for cooking it all.</p>
 <div class="cta"><a class="btn" href="#guest">Try it free, no account needed</a><a class="btn ghost" href="#signup">Create an account</a><a class="btn ghost" href="#login">Sign in</a></div>
-<p class="small muted">Free to use. Guest mode keeps your plan in this browser for 14 days; an account keeps it for good and works on every device.</p></section>
+<p class="small muted">It's free. Try it as a guest and your plan stays in this browser for 14 days. Make an account to keep it for good on any device.</p></section>
 <div class="shots"><img src="/shots/plan.webp" alt="WFD planning screen: a week of meals with calories and protein" width="203" height="440"><img src="/shots/shop.webp" alt="WFD shopping list with the cheapest trip across stores" width="203" height="440"><img src="/shots/prep.webp" alt="WFD cook-day steps with timers" width="203" height="440"><img src="/shots/recipes.webp" alt="WFD saved recipes with nutrition" width="203" height="440"><img src="/shots/pantry.webp" alt="WFD pantry" width="203" height="440"></div>
 <div class="feats">
 <div class="card feat"><h3>📅 Plan the week</h3><p>Pick meals, or let WFD pick for you around your diets and goals. It spreads them across the days and plans leftovers on purpose.</p></div>
 <div class="card feat"><h3>🛒 Shop it for less</h3><p>One list, priced at the stores near you. WFD splits it across stores only when the savings beat the drive, and maps the route.</p></div>
 <div class="card feat"><h3>🔪 Cook it all at once</h3><p>A single step-by-step cook day for the whole week, with timers that start themselves for the hands-off steps.</p></div>
-<div class="card feat"><h3>🥫 Use what you have</h3><p>Keep a pantry, scan barcodes, and get recipe ideas that use up what's in the fridge before it goes bad.</p></div>
+<div class="card feat"><h3>🥫 Use what you have</h3><p>Scan what's in your pantry and get recipe ideas that use it up before it goes bad.</p></div>
 </div>
 <h2>Recipes</h2><div class="grid">${RECIPES.slice(0, 6).map(recipeTile).join('')}</div><p><a href="/recipes/">All recipes →</a></p>
 <h2>Guides</h2><div class="grid">${GUIDES.map(guideTile).join('')}</div>
@@ -140,15 +140,15 @@ export function publicFiles({ site, ads }) {
   for (const r of RECIPES) files.push([`recipes/${r.slug}/index.html`, recipePage(r, o)]);
   for (const g of GUIDES) files.push([`guides/${g.slug}/index.html`, guidePage(g, o)]);
   files.push(['recipes/index.html', page({ title: 'Recipes · WFD', desc: 'Weeknight dinners and make-ahead breakfasts, each with nutrition and a flow chart you can cook from.', path: '/recipes/', site, ads,
-    body: `<h1 style="margin-top:24px">Recipes</h1><p class="muted">Weeknight dinners and make-ahead breakfasts, written for real weeknights. Each one has estimated nutrition and a flow chart you can cook from.</p><div class="grid">${RECIPES.map(recipeTile).join('')}</div>${ad(ads.client, ads.slot)}` })]);
+    body: `<h1 style="margin-top:24px">Recipes</h1><p class="muted">Weeknight dinners and make-ahead breakfasts. Each one comes with estimated nutrition and a flow chart you can cook from.</p><div class="grid">${RECIPES.map(recipeTile).join('')}</div>${ad(ads.client, ads.slot)}` })]);
   files.push(['guides/index.html', page({ title: 'Guides · WFD', desc: 'Short guides to planning meals, prepping ahead and spending less on groceries.', path: '/guides/', site, ads,
-    body: `<h1 style="margin-top:24px">Guides</h1><p class="muted">Short, practical guides to planning, prepping and shopping.</p><div class="grid">${GUIDES.map(guideTile).join('')}</div>` })]);
+    body: `<h1 style="margin-top:24px">Guides</h1><p class="muted">Short guides on planning the week and shopping it for less.</p><div class="grid">${GUIDES.map(guideTile).join('')}</div>` })]);
   files.push(['about/index.html', page({ title: 'About WFD Meals', desc: 'WFD Meals is a small, independent app for planning, shopping and cooking a week of meals.', path: '/about/', site, ads,
     body: `<h1 style="margin-top:24px">About WFD Meals</h1>
-<p><b>WFD Meals</b> is a small, independent app for families and anyone who cooks for a household. It started from a simple frustration: deciding what to make every night, then making three trips to the store to make it.</p>
-<p>WFD puts the whole week in one place. You plan the meals once; WFD builds one shopping list, prices it at the stores near you and finds the cheapest trip, then turns the week's recipes into a single cook-day plan. It keeps track of your pantry, so you buy only what you need.</p>
+<p><b>WFD Meals</b> is a small, independent app for families and anyone who cooks for a household. It started with a weeknight problem: deciding what to make every night, then driving to three stores to get what it needed.</p>
+<p>You plan the week's meals once. WFD builds the shopping list, prices it at the stores near you and works out the cheapest trip. When it's time to cook, it turns the week's recipes into one cook-day plan. It also keeps track of your pantry, so you don't buy what you already have.</p>
 <h2>What it costs</h2><p>WFD is free to use, with ads. <b>WFD Plus</b> removes the ads. You can try everything without an account; guest data is kept for 14 days.</p>
-<h2>The recipes and guides</h2><p>The recipes and guides on this site are written for WFD. Nutrition is estimated from the ingredients and is a guide, not medical advice.</p>
+<h2>The recipes and guides</h2><p>The recipes and guides on this site are written for WFD. Nutrition is estimated from the ingredients. Use it as a rough guide. It isn't medical advice.</p>
 <h2>Contact</h2><p>Questions, bugs or ideas: email <a href="mailto:support@wfdmeals.app">support@wfdmeals.app</a> or use <a href="/support.html">the help page</a>. See our <a href="/privacy.html">privacy policy</a> for what we store and how to delete it.</p>
 ${tryBox('Plan the week, shop it in the fewest, cheapest stops, and cook it all at once.')}` })]);
   const urls = ['', 'recipes/', 'guides/', 'about/', 'privacy.html', 'support.html', ...RECIPES.map((r) => `recipes/${r.slug}/`), ...GUIDES.map((g) => `guides/${g.slug}/`)];

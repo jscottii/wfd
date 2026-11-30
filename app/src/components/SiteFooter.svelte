@@ -11,6 +11,7 @@
 
 <p class="small muted site-foot">
   <a href="./privacy.html">Privacy policy</a> · <a href="./support.html">Help</a> · {#if page !== 'login'}<a href="#contact" onclick={contact}>Contact us</a> · <a href="#more" onclick={(e) => { e.preventDefault(); window.dispatchEvent(new Event('wfd-whats-new')); }}>What's new</a> · {/if}WFD v{__APP_VERSION__} <span title="Build date">({__BUILD_DATE__})</span>
+  <br>© {new Date().getFullYear()} WFD Meals
 </p>
 
 <style>
