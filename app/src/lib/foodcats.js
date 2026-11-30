@@ -72,3 +72,20 @@ export function completions(typed, extra = [], n = 6) {
   if (t.length >= 3) all.filter((x) => norm(x).includes(t)).forEach(push);
   return out.slice(0, n);
 }
+
+// Live suggestions from Open Food Facts' food categories and ingredients (an open, worldwide grocery database), e.g. "pap" → Pappardelle.
+const GENERIC = /\b(foods?|products?|based|beverages and|meals|dishes|preparations?|mixes|specialities|fresh|dried|frozen|canned|organic)\b/i;
+const offCache = new Map();
+export async function offSuggest(typed, n = 6) {
+  const t = String(typed || '').trim().toLowerCase(); if (t.length < 2) return [];
+  if (offCache.has(t)) return offCache.get(t);
+  try {
+    // both food categories (Rigatoni, Pappardelle) and ingredients (Spinach, Tahini)
+    const get = (tt) => fetch(`https://world.openfoodfacts.org/api/v3/taxonomy_suggestions?tagtype=${tt}&lc=en&limit=${n * 3}&string=${encodeURIComponent(t)}`).then((r) => r.json()).then((j) => j.suggestions || []).catch(() => []);
+    const raw = (await Promise.all([get('categories'), get('ingredients')])).flat();
+    const name = (x) => String(typeof x === 'string' ? x : x?.name || x?.tag || x?.text || '').replace(/^[a-z]{2}:/, '').replace(/-/g, ' ').trim();
+    const out = [...new Set(raw.map(name).filter((x) => x && x.split(' ').length <= 3 && !GENERIC.test(x)).map((x) => x.charAt(0).toUpperCase() + x.slice(1)))]
+      .sort((a, b) => (b.toLowerCase().startsWith(t) ? 1 : 0) - (a.toLowerCase().startsWith(t) ? 1 : 0)).slice(0, n);
+    offCache.set(t, out); return out;
+  } catch { return []; }
+}

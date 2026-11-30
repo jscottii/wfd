@@ -25,6 +25,7 @@
   // how many times one recipe may show up in a week (a setting; defined first because the week is laid out right away)
   const repeatN = () => Number(app.settings.repeat) || 2;
   let focusWeek = $state('');   // a future week opened from the calendar
+  $effect(() => { if (ui.focusWeek) { focusWeek = ui.focusWeek; ui.calendar = true; ui.focusWeek = ''; window.scrollTo(0, 0); } });
 
   const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const SLOTS = ['breakfast', 'lunch', 'dinner', 'snack'];

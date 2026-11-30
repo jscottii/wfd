@@ -18,9 +18,11 @@ let vocab = new Set(COMMON), loading = null;
 /** Add words (item names, recipe titles…) to what the matcher knows. */
 export function learn(texts) { for (const t of texts || []) for (const w of words(t)) if (w.length > 2) vocab.add(w); }
 /** TheMealDB's full ingredient list, fetched once and kept for the session. */
+/** Grocery ingredient names from TheMealDB's open ingredient list (about 600), once per visit. */
+export let ingredientNames = [];
 export function loadIngredients() {
   return (loading ||= fetch('https://www.themealdb.com/api/json/v1/1/list.php?i=list').then((r) => r.json())
-    .then((j) => learn((j.meals || []).map((m) => m.strIngredient))).catch(() => { loading = null; }));
+    .then((j) => { ingredientNames = (j.meals || []).map((m) => String(m.strIngredient || '').trim()).filter(Boolean); learn(ingredientNames); return ingredientNames; }).catch(() => { loading = null; return []; }));
 }
 const words = (s) => String(s || '').toLowerCase().replace(/[^a-z\s'-]/g, ' ').split(/[\s-]+/).filter(Boolean);
 

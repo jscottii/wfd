@@ -9,14 +9,19 @@
   import { app, addPantry, updatePantry, removePantry, toast, isGuest, listOnly } from '../lib/db.svelte.js';
   import { parseAdd, daysLeft, covers, placeFor, useByFor } from '../lib/pantry.js';
   import { suggest, learn, loadIngredients } from '../lib/fuzzy.js';
-  import { pantryMatch, familyOf, completions } from '../lib/foodcats.js';
+  import { pantryMatch, familyOf, completions, offSuggest } from '../lib/foodcats.js';
   learn(app.items.map((i) => i.name)); loadIngredients();
   // suggestions for the item being typed (the text after the last comma or new line)
   const lastPart = (t) => (String(t).split(/[\n,;]/).pop() || '').replace(/^\s*(?:\d+(?:[./]\d+)?|[½¼¾⅓⅔]|half(?: a)?|a|an)\s*(?:lbs?|pounds?|oz|bags?|cans?|jars?|boxes?|packs?|bunch(?:es)?|dozen|cups?|gallons?|bottles?)?\.?\s*(?:of\s+)?/i, '').trim();
   let ideasFor = $derived(lastPart(text).length >= 3 ? suggest(lastPart(text), [...new Set(app.items.map((i) => i.name))], 4).filter((n) => n.toLowerCase() !== lastPart(text).toLowerCase()) : []);
   // finish the word you're typing: your usual items and everyday ingredients, as you type
   let typedNow = $derived(lastPart(text));
-  let fills = $derived(typedNow.length >= 1 ? completions(typedNow, [...app.items.map((i) => i.name), ...app.pantry.map((p) => p.name)], 6) : []);
+  // names come from open grocery databases: TheMealDB's ingredient list, plus Open Food Facts' food categories live as you type
+  let names = $state([]);
+  loadIngredients().then((l) => (names = l || []));
+  let live = $state([]), liveFor = '';
+  $effect(() => { const t = typedNow; if (t.length < 2) { live = []; return; } const h = setTimeout(async () => { liveFor = t; const r = await offSuggest(t); if (liveFor === t) live = r; }, 250); return () => clearTimeout(h); });
+  let fills = $derived(typedNow.length >= 1 ? [...new Set([...completions(typedNow, names, 6), ...live])].filter((x) => x.toLowerCase() !== typedNow.toLowerCase()).slice(0, 8) : []);
   function pickIdea(n) { const parts = text.split(/([\n,;])/); const last = parts.pop(); const lead = last.match(/^\s*(?:\d+(?:[./]\d+)?|[½¼¾⅓⅔]|half(?: a)?|a|an)?\s*(?:lbs?|pounds?|oz|bags?|cans?|jars?|boxes?|packs?|bunch(?:es)?|dozen|cups?|gallons?|bottles?)?\.?\s*(?:of\s+)?/i)?.[0] || ''; text = parts.join('') + lead + n + ', '; }
   import { showAmount, splitContainer, joinContainer, UNIT_CHOICES, CONTAINERS, SIZE_UNITS } from '../lib/units.js';
   const relative = $derived(app.settings.units === 'relative');
@@ -99,8 +104,8 @@
       {#each g.rows as p (p.id)}
         {@const a = splitContainer(p.amount, mode)}
         {@const needSize = CONTAINERS.includes(a.unit) && !a.size}
-        <div class="list-row" style="flex-wrap:wrap">
-          <button class="grow quiet" style="text-align:left;justify-content:flex-start;color:var(--ink);padding:0" onclick={() => (editing = editing === p.id ? '' : p.id)}>
+        <div class="list-row prow" style="flex-wrap:wrap">
+          <button class="grow quiet pname" style="text-align:left;justify-content:flex-start;color:var(--ink);padding:0" onclick={() => (editing = editing === p.id ? '' : p.id)}>
             <span><b>{p.name}</b>{#if !relative && !p.amount}<span class="small" style="color:var(--accent)"> · how much?</span>{:else if !relative && needSize}<span class="small" style="color:var(--accent)"> · what size {a.unit}?</span>{/if}{#if when(p)}<br><span class="small" style:color={daysLeft(p.use_by) <= 2 ? 'var(--accent)' : 'var(--muted)'}>{when(p)}</span>{/if}</span>
           </button>
           {#if relative}
@@ -170,6 +175,9 @@
 </div>
 
 <style>
+  /* on a phone the name gets its own line, so long names aren't cut off */
+  .pname { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+  @media (max-width: 560px) { .prow .pname { flex: 1 1 100%; } .prow { row-gap: 6px; } .prow .amt { flex: 1 1 auto; } }
   .fills { display: flex; gap: 6px; overflow-x: auto; margin: -4px 0 8px; padding-bottom: 2px; scrollbar-width: none; } .fills .chip { flex: none; font-size: 15px; padding: 7px 12px; }
   .soonline { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent-dark); border-radius: 12px; padding: 9px 12px; margin: 4px 0 10px; font-size: 14px; }
   .soonline button { padding: 2px 6px; font-weight: 600; }

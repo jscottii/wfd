@@ -5,6 +5,14 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.30.0 — Nov 29, 2026
+- **Household polls:** start a poll from Plan → "What the house wants". WFD suggests three dinners with different proteins (swap or choose any), everyone taps to vote, and you see who voted for what. Put the winner on a day in one tap, or share the poll with your household.
+- **Plan next week before Sunday:** from Thursday to Sunday, if next week isn't planned yet, a reminder offers "Plan next week", "Ask the house" (starts a poll) or "Remind me Saturdays" (adds a weekly reminder to your calendar).
+- When someone starts a poll you haven't voted on, a reminder asks you to vote.
+- **Barcode scanning:** fixed the product lookup that kept spinning after a barcode was read; lookups now give up after a few seconds and try the other form of US barcodes. Holding a barcode in view no longer counts it twice.
+- **Pantry:** long names get their own line on phones instead of being cut off. Suggestions while you type now come from open grocery databases (TheMealDB's ingredient list and Open Food Facts) instead of your usual items.
+- Votes and polls save safely when two people use them at the same time.
+
 ## 1.29.0 — Nov 29, 2026
 - **Pick meals together:** anyone in your household can open a recipe and tap 👍 Suggest for this week. Plan shows "What the house wants" with who suggested what. Add a suggestion to a day or to this week's picks, or invite your household if it's just you.
 - **Add just one meal:** open any recipe and tap 📅 Add to a day to put it on one day's breakfast, lunch or dinner. No need to plan the whole week.

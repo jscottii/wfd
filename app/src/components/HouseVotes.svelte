@@ -4,6 +4,7 @@
   import { app, votes, iVoted, toggleVote, recipeById, getJoinCode, inviteLink, isGuest, toast } from '../lib/db.svelte.js';
   import { ui } from '../lib/ui.svelte.js';
   import Dish from './Dish.svelte';
+  import Polls from './Polls.svelte';
   let { sel = {}, toggle = null } = $props();
   let list = $derived(Object.entries(votes()).map(([id, who]) => ({ r: recipeById(id), who })).filter((x) => x.r && x.who.length).sort((a, b) => b.who.length - a.who.length));
   const solo = $derived(app.members.length <= 1);
@@ -19,6 +20,7 @@
 
 <div class="card house">
   <div class="spread"><h3 style="margin:0">🗳️ What the house wants</h3>{#if list.length}<span class="pill">{list.length} suggested</span>{/if}</div>
+  {#if !solo}<Polls />{/if}
   {#if list.length}
     <p class="small muted" style="margin:4px 0 8px">Meals people in your household suggested for this week. Add one to a day, or to this week's picks.</p>
     {#each list as x (x.r.id)}

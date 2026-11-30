@@ -422,6 +422,15 @@ function subscribe() {
 }
 
 /* ---------------- writes ---------------- */
+/** Change shared settings starting from what's saved right now, so two people voting at once don't undo each other. */
+export async function mutateSettings(fn) {
+  let cur = app.settings;
+  try { const { data } = await sb.from('settings').select('data').maybeSingle(); if (data?.data) cur = { ...app.settings, ...data.data }; } catch {}
+  const next = fn({ ...cur }) || cur;
+  const { error } = await sb.from('settings').upsert({ household_id: app.household, data: next, updated_at: new Date().toISOString() });
+  if (error) fail(error);
+  app.settings = next;
+}
 export async function saveSettings(patch) {
   const data = { ...app.settings, ...patch };
   const { error } = await sb.from('settings').upsert({ household_id: app.household, data, updated_at: new Date().toISOString() });
@@ -558,15 +567,54 @@ const voterName = () => myName() || app.settings.memberNames?.[app.user?.id] || 
 export function votes() { return app.settings.votes?.[voteWeek()] || {}; }
 export const iVoted = (rid) => (votes()[rid] || []).some((v) => v.id === app.user?.id);
 export async function toggleVote(rid) {
-  const wk = voteWeek(), all = { ...(app.settings.votes || {}) };
-  for (const k of Object.keys(all)) if (k < isoMonday(new Date(Date.now() - 21 * 864e5))) delete all[k];   // keep the last few weeks only
-  const w = { ...(all[wk] || {}) }, list = (w[rid] || []).filter((v) => v.id !== app.user?.id);
-  if (!iVoted(rid)) list.push({ id: app.user?.id, name: voterName() });
-  if (list.length) w[rid] = list; else delete w[rid];
-  all[wk] = w;
-  await saveSettings({ votes: all });
-  track(list.some((v) => v.id === app.user?.id) ? 'meal_vote' : 'meal_unvote', {});
+  const wk = voteWeek(), me = app.user?.id; let on = false;
+  await mutateSettings((cur) => {
+    const all = { ...(cur.votes || {}) };
+    for (const k of Object.keys(all)) if (k < isoMonday(new Date(Date.now() - 21 * 864e5))) delete all[k];   // keep the last few weeks only
+    const w = { ...(all[wk] || {}) }, had = (w[rid] || []).some((v) => v.id === me), list = (w[rid] || []).filter((v) => v.id !== me);
+    if (!had) list.push({ id: me, name: voterName() }); on = !had;
+    if (list.length) w[rid] = list; else delete w[rid];
+    all[wk] = w; cur.votes = all; return cur;
+  });
+  track(on ? 'meal_vote' : 'meal_unvote', {});
 }
+// ── polls: three meal options, everyone votes ──
+/** The Monday of next week, as 2026-12-07. */
+export const nextMonday = () => isoMonday(new Date(Date.now() + 7 * 864e5));
+/** Is next week planned yet (started, or saved as an upcoming week)? */
+export const nextWeekPlanned = () => (app.plan.weekOf || '') >= nextMonday() || (app.weeks || []).some((w) => w.start === nextMonday() && (w.selected?.length || (w.days || []).some((d) => d.dinner || d.lunch)));
+export const pollsOpen = () => (app.settings.polls || []).filter((p) => Date.now() - p.at < 10 * 864e5);
+const PROTEIN = [['chicken', /chicken|turkey/i], ['beef', /beef|steak/i], ['pork', /pork|bacon|sausage|ham\b/i], ['seafood', /fish|salmon|shrimp|tuna|cod|tilapia/i]];
+const proteinOf = (r) => { const t = `${r.title} ${(r.ing || []).join(' ')}`; return (PROTEIN.find(([, re]) => re.test(t)) || ['veggie'])[0]; };
+/** Three saved dinners for a poll: different proteins, household favorites more likely, not ones already listed. */
+export function pollOptions(n = 3, skip = []) {
+  const v = votes(), not = new Set(skip);
+  const pool = app.recipes.filter((r) => !not.has(r.id) && !/breakfast|snack|side|dessert/i.test(r.when || '') && (r.ing || []).length)
+    .map((r) => ({ r, s: (v[r.id]?.length || 0) * 2 + ((app.settings.favRecipes || []).includes(r.id) ? 1 : 0) + Math.random() * 2 }))
+    .sort((a, b) => b.s - a.s);
+  const out = [], used = new Set();
+  for (const x of pool) { if (out.length >= n) break; const p = proteinOf(x.r); if (used.has(p) && pool.length > n * 2) continue; used.add(p); out.push(x.r.id); }
+  for (const x of pool) { if (out.length >= n) break; if (!out.includes(x.r.id)) out.push(x.r.id); }
+  return out;
+}
+export async function startPoll({ question, options, week }) {
+  const poll = { id: Date.now().toString(36), question: question || 'What should we have for dinner?', week: week || voteWeek(), options, by: { id: app.user?.id, name: voterName() }, at: Date.now(), votes: {} };
+  await mutateSettings((cur) => ({ ...cur, polls: [poll, ...(cur.polls || []).filter((p) => Date.now() - p.at < 21 * 864e5)].slice(0, 8) }));
+  track('poll_start', { options: options.length });
+  return poll;
+}
+/** Vote for one option (tap it again to take your vote back). */
+export async function votePoll(pid, rid) {
+  const me = app.user?.id;
+  await mutateSettings((cur) => ({ ...cur, polls: (cur.polls || []).map((p) => {
+    if (p.id !== pid) return p;
+    const votes = { ...(p.votes || {}) };
+    if (votes[me]?.rid === rid) delete votes[me]; else votes[me] = { rid, name: voterName() };
+    return { ...p, votes };
+  }) }));
+  track('poll_vote', {});
+}
+export async function endPoll(pid) { await mutateSettings((cur) => ({ ...cur, polls: (cur.polls || []).filter((p) => p.id !== pid) })); }
 /** Put one recipe on one day and meal of this week, without planning the rest. */
 export async function addToWeek(rid, dayIndex, slot) {
   const hh = Number(app.plan.household) || Number(app.settings.householdSize) || 3;

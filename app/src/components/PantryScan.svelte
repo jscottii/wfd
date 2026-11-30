@@ -9,26 +9,34 @@
   let controls = null, last = '', lastAt = 0;
 
   // ---- barcodes ----
+  // Open Food Facts stores most US products under a 13-digit code, so try the scanned code and its 12/13-digit twin.
+  // Each try gives up after a few seconds so a slow answer never leaves "Looking up…" spinning.
   async function lookup(code) {
-    try {
-      const j = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=product_name,generic_name,brands,quantity`).then((r) => r.json());
-      const p = j.product || {};
-      const name = (p.product_name || p.generic_name || '').trim();
-      return { name: name ? name.replace(/\s+/g, ' ') : '', brand: (p.brands || '').split(',')[0].trim(), amount: (p.quantity || '').replace(/\s+/g, ' ').trim() };
-    } catch { return { name: '', brand: '', amount: '' }; }
+    const tries = [...new Set([code, code.length === 12 ? '0' + code : code.length === 13 && code[0] === '0' ? code.slice(1) : code])];
+    for (const c of tries) {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+      try {
+        const j = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(c)}.json?fields=product_name,product_name_en,generic_name,brands,quantity`, { signal: ctl.signal }).then((r) => r.json());
+        const p = j.product || {};
+        const name = (p.product_name_en || p.product_name || p.generic_name || '').trim();
+        if (name) return { name: name.replace(/\s+/g, ' '), brand: (p.brands || '').split(',')[0].trim(), amount: (p.quantity || '').replace(/\s+/g, ' ').trim() };
+      } catch {} finally { clearTimeout(t); }
+    }
+    return { name: '', brand: '', amount: '' };
   }
   async function onCode(code) {
     const now = Date.now();
-    if (code === last && now - lastAt < 4000) return;
+    // holding the same barcode in view keeps reading it; only count it again once it's been out of view for a moment
+    if (code === last && now - lastAt < 2500) { lastAt = now; return; }
     last = code; lastAt = now;
     navigator.vibrate?.(40);
     const dup = found.find((f) => f.code === code);
     if (dup) { dup.count = (dup.count || 1) + 1; found = [...found]; return; }
-    const row = { code, name: '', amount: '', brand: '', on: true, count: 1, looking: true };
-    found = [row, ...found];
+    found = [{ code, name: '', amount: '', brand: '', on: true, count: 1, looking: true }, ...found];
     const p = await lookup(code);
-    Object.assign(row, p, { looking: false, name: p.name || '' });
-    found = [...found];
+    // update the row through the list (the list holds its own reactive copy, so changing the original did nothing)
+    const row = found.find((f) => f.code === code);
+    if (row) Object.assign(row, p, { looking: false, name: p.name || '' });
   }
   // Phones differ a lot here, so: the browser's own barcode reader when it has one (Android Chrome), else ZXing tuned
   // for grocery barcodes; a sharper camera stream with continuous focus; and two fallbacks that always work:
@@ -163,7 +171,7 @@
           <div class="grow">
             {#if f.looking}<span class="small muted"><span class="spinner"></span> Looking up {f.code}…</span>
             {:else}
-              <input bind:value={f.name} placeholder={f.code ? `Unknown product (${f.code}) — type its name` : 'Name'} style="padding:6px" />
+              <input bind:value={f.name} placeholder={f.code ? `Not found (${f.code}). Type its name` : 'Name'} style="padding:6px" />
               <span class="small muted">{[f.brand, f.amount, f.count > 1 ? `×${f.count}` : ''].filter(Boolean).join(' · ')}</span>
             {/if}
           </div>
