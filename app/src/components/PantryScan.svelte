@@ -1,5 +1,5 @@
 <script>
-  import { onDestroy } from 'svelte';
+  import { onDestroy, onMount, untrack } from 'svelte';
   import { app, addPantry, callProxy, toast, track } from '../lib/db.svelte.js';
   import { matchItem } from '../lib/pantry.js';
   // Fill the pantry with the camera: scan barcodes (free product lookup), or snap a photo of a shelf or the fridge
@@ -52,6 +52,7 @@
     try { if (!('BarcodeDetector' in window)) return null; const ok = await window.BarcodeDetector.getSupportedFormats(); const f = RETAIL.filter((x) => ok.includes(x)); return f.length ? new window.BarcodeDetector({ formats: f }) : null; } catch { return null; }
   }
   async function startCamera() {
+    if (running || busy === 'cam' || !video) return;
     err = ''; busy = 'cam';
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser can’t use the camera here. Use “Photo of the barcode” below instead.');
@@ -68,8 +69,10 @@
         controls = await (await zxing()).decodeFromVideoElement(video, (res) => { if (res) onCode(res.getText()); });
       }
       track('barcode_camera', { native: !!det });
+      try { localStorage.setItem('wfd-cam-ok', '1'); } catch {}
     } catch (e) {
       stopCamera();
+      if (/Permission|NotAllowed/i.test(e?.name + e?.message)) try { localStorage.removeItem('wfd-cam-ok'); } catch {}
       err = /Permission|NotAllowed/i.test(e?.name + e?.message) ? 'Camera access was blocked. Allow the camera for wfdmeals.app in your phone’s settings, or use “Photo of the barcode” below.' : (e?.message || String(e));
     }
     busy = '';
@@ -81,6 +84,13 @@
     if (video) video.srcObject = null;
   }
   onDestroy(stopCamera);
+  // turn the camera on right away if you've already allowed it (no extra "Start camera" tap)
+  onMount(async () => {
+    let ok = false;
+    try { ok = (await navigator.permissions?.query({ name: 'camera' }))?.state === 'granted'; } catch {}
+    if (!ok) try { ok = localStorage.getItem('wfd-cam-ok') === '1'; } catch {}
+    if (ok && tab === 'barcode' && !running && video) startCamera();
+  });
   // a still photo of a barcode: works on every phone, even where the live camera doesn't
   async function onBarcodePhoto(e) {
     const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!file) return;
@@ -95,7 +105,9 @@
     busy = '';
   }
   function addTyped(e) { e.preventDefault(); const c = typed.replace(/\D/g, ''); if (c.length < 6) { err = 'Type the numbers under the barcode (usually 12 or 13 digits).'; return; } err = ''; onCode(c); typed = ''; }
-  $effect(() => { if (tab !== 'barcode') stopCamera(); });
+  // leaving the barcode tab turns the camera off; coming back turns it on again (only reacts to the tab changing)
+  let firstTab = true;
+  $effect(() => { const t = tab; untrack(() => { if (firstTab) { firstTab = false; return; } if (t !== 'barcode') stopCamera(); else { let ok = false; try { ok = localStorage.getItem('wfd-cam-ok') === '1'; } catch {} if (ok) setTimeout(startCamera, 50); } }); });
 
   // ---- photo of a shelf / fridge ----
   async function shrink(file) {

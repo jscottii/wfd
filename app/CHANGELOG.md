@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.31.1 — Nov 29, 2026
+- The barcode scanner turns the camera on by itself once you've allowed camera access; no more tapping "Start camera" every time.
+
 ## 1.31.0 — Nov 29, 2026
 - **Suggest a meal for a day:** open a recipe and tap 💡 Suggest for a day, then choose the day and meal. The suggestion shows right on that spot in Plan's week, and everyone in the house can 👍 upvote it. Tap "Use it" (or "Swap in") to put it on the plan.
 - When someone suggests a meal you haven't upvoted yet, a reminder points you to it.
