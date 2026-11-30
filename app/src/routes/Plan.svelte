@@ -92,6 +92,7 @@
   function dropMore(d, m, v) { d[m + '_more'] = (d[m + '_more'] || []).filter((x) => x !== v); if (!d[m + '_more'].length) delete d[m + '_more']; days = [...days]; manual = true; }
   import MealPicker from '../components/MealPicker.svelte';
   import DayView from '../components/DayView.svelte';
+  import { pantryFits } from '../lib/pantry.js';
   import RecipePicker from '../components/RecipePicker.svelte';
   import HouseVotes from '../components/HouseVotes.svelte';
   let finding = $state(false);
@@ -288,7 +289,7 @@
       if (fresh && pool.filter((x) => kind(x) === 'main').length < needN.main) pool = [...pool, ...app.recipes.filter((x) => avoidIds.has(x.id) && fitsUs(x))];
       topping = '';
       const recent = new Set(app.weeks.flatMap((w) => w.selected || []));
-      const pantryIds = new Set((usePantry && chosenRows.length ? chosenRows : onHand).filter((p) => p.item_id).map((p) => p.item_id));
+      const pantryIds = new Set((usePantry && chosenRows.length ? chosenRows : onHand).filter((p) => p.item_id && pantryFits(p, itemById(p.item_id))).map((p) => p.item_id));
       const r = pickMix({ recipes: [...new Set([...kept.map(recipeById), ...pool])], need: needN, pantryIds, liked: autoCuisines, recent, usePantry: !!usePantry, keep: kept, quick: app.settings.cookStyle === 'quick', picky: !!app.settings.picky });
       sel = Object.fromEntries(r.ids.map((id) => [id, true]));
       lastShown = new Set(r.ids);

@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.41.1 - Nov 30, 2026
+- The pantry knows canned, frozen, dried and fresh apart. Canned salmon no longer counts as the fresh salmon a recipe needs, and frozen spinach doesn't cover baby spinach. WFD goes by the name first ("canned", "frozen", "dried"), then where the pantry item is kept (freezer, fridge or shelf) and which aisle the shopping item is in.
+- This applies to the shopping list, "Pick for me" when it uses your pantry, recipe ideas from the pantry, and cooking a project list from the pantry.
+- On the shopping list, canned, frozen or dried items get a small tag when the name doesn't already say so.
+
 ## 1.41.0 - Nov 30, 2026
 - Your pantry and shopping list stay in step. Add something to the pantry and it comes off the list. Mark it low or out and it goes back on. The trip re-plans on its own, and Pantry tells you what moved. This also works for things you scanned or typed that weren't linked to a shopping item, matched by name.
 - Tap the picture next to anything on the shopping list to see a bigger photo, with how many to buy and where. Photos come from TheMealDB. When there isn't one, you get a simple icon instead.

@@ -17,7 +17,7 @@
   import { shareText, tap } from '../lib/native.js';
   import { trip, planTrip, chosen, drawLine, useMyLocation, startAddress } from '../lib/trip.svelte.js';
   import { directionsUrl } from '../lib/maps.js';
-  import { matchItem } from '../lib/pantry.js';
+  import { matchItem, pantryFits, itemForm } from '../lib/pantry.js';
   import FoodPic from '../components/FoodPic.svelte';
   import RouteMap from '../components/RouteMap.svelte';
   let { go } = $props();
@@ -38,7 +38,7 @@
   function changeBuy(id, v) {
     setBuy(id, v).then(() => { clearTimeout(buyWait); buyWait = setTimeout(() => { trip.result = null; }, 900); }).catch((e) => toast(e.message));
   }
-  async function buyAnyway(i) { const p = app.pantry.find((x) => x.item_id === i.id) || app.pantry.find((x) => !x.item_id && !['low', 'out'].includes(x.level) && matchItem(x.name, [i]) === i); if (p) { await updatePantry(p.id, { level: 'low' }); trip.result = null; planTrip(); } }
+  async function buyAnyway(i) { const p = app.pantry.find((x) => x.item_id === i.id && pantryFits(x, i)) || app.pantry.find((x) => !x.item_id && !['low', 'out'].includes(x.level) && matchItem(x.name, [i]) === i && pantryFits(x, i)); if (p) { await updatePantry(p.id, { level: 'low' }); trip.result = null; planTrip(); } }
   let byId = $derived(Object.fromEntries(trip.stores.map((s) => [s.id, s])));
   let unpriced = $derived(plan ? plan.stores.reduce((a, s) => a + s.items.filter((i) => i.source === 'unpriced').length, 0) : 0);
   let mapsLink = $derived(plan ? directionsUrl(startAddress(), app.settings.homeAddress, plan.stores.map((s) => byId[s.id]).filter(Boolean)) : '');
@@ -188,7 +188,7 @@
           <label class="check" class:done={item?.have}>
             <input type="checkbox" checked={!!item?.have} onchange={(e) => (e.currentTarget.checked ? tick(it, st.id) : untick(it.id))} />
             <button type="button" class="picbtn" aria-label="See {it.name}" onclick={(e) => { e.preventDefault(); e.stopPropagation(); picOf = { it, st }; }}><FoodPic name={it.name} cat={item?.cat} size={38} /></button>
-            <span class="grow"><b style:text-decoration={item?.have ? 'line-through' : ''}>{it.name}</b> <span class="muted small">{showAmount(item?.qty, app.settings.units === 'metric' ? 'metric' : 'imperial')}</span>
+            <span class="grow"><b style:text-decoration={item?.have ? 'line-through' : ''}>{it.name}</b>{#if item && ['canned', 'frozen', 'dried'].includes(itemForm(item)) && !new RegExp(itemForm(item).slice(0, 4), 'i').test(it.name)} <span class="pill formpill">{itemForm(item)}</span>{/if} <span class="muted small">{showAmount(item?.qty, app.settings.units === 'metric' ? 'metric' : 'imperial')}</span>
               <span class="buyqty" role="group" aria-label="How many to buy">
                 <button type="button" class="quiet" aria-label="One less" disabled={(n[it.id] || 1) <= 1} onclick={(e) => { e.preventDefault(); e.stopPropagation(); changeBuy(it.id, Math.max(1, (n[it.id] || 1) - 1)); }}>−</button>
                 <b>{n[it.id] || 1}</b>
@@ -272,6 +272,7 @@
   .buyqty { display: inline-flex; align-items: center; gap: 2px; margin-left: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 0 2px; vertical-align: middle; }
   .buyqty button { padding: 2px 8px; font-size: 16px; line-height: 1; }
   .buyqty b { min-width: 1.4em; text-align: center; font-size: 13px; }
+  .formpill { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; }
   .notcov { border-color: #f1c8bd; background: #fff8f6; }
   .picbtn { padding: 0; border: 0; background: none; margin: 0 8px 0 2px; flex: none; align-self: flex-start; line-height: 0; }
   .picsheet { text-align: center; width: min(380px, calc(100vw - 24px)); }

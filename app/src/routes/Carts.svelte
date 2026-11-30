@@ -4,6 +4,7 @@
   import { untrack, onDestroy } from 'svelte';
   import { app, createCart, saveCart, archiveCart, cheapestPrice, toast, cartSpots, cartToDate, removeDish, updatePantry } from '../lib/db.svelte.js';
   import { ui } from '../lib/ui.svelte.js';
+  import { pantryFits } from '../lib/pantry.js';
   import { recipeLines, mergeLines, totals, orderLines, readAmount } from '../lib/carts.js';
   import { parseAdd } from '../lib/pantry.js';
   import { orderInstacart, orderAmazon, copyAndOpen, shareList, STORES_LINKS } from '../lib/order.js';
@@ -38,8 +39,9 @@
   async function unplace(sp) { try { await removeDish(sp.start, sp.day, sp.slot, 'cart:' + cart.id); toast(`Took it off ${sp.day} ${sp.slot}`); } catch (x) { err = x.message; } }
 
   // cook from the pantry: what on this list you already have at home
-  const inPantry = (l) => app.pantry.find((p) => !['low', 'out'].includes(p.level) && (l.item_id ? p.item_id === l.item_id : p.name.toLowerCase() === String(l.name || '').toLowerCase()))
-    || (!l.item_id && app.pantry.find((p) => !['low', 'out'].includes(p.level) && String(l.name || '').toLowerCase().includes(p.name.toLowerCase()) && p.name.length > 3));
+  const lineItem = (l) => (l.item_id && app.items.find((i) => i.id === l.item_id)) || { name: l.name };
+  const inPantry = (l) => app.pantry.find((p) => !['low', 'out'].includes(p.level) && pantryFits(p, lineItem(l)) && (l.item_id ? p.item_id === l.item_id : p.name.toLowerCase() === String(l.name || '').toLowerCase()))
+    || (!l.item_id && app.pantry.find((p) => !['low', 'out'].includes(p.level) && pantryFits(p, lineItem(l)) && String(l.name || '').toLowerCase().includes(p.name.toLowerCase()) && p.name.length > 3));
   let haveCount = $derived(cart ? cart.lines.filter((l) => !l.pantry && !l.done && inPantry(l)).length : 0);
   let fromPantry = $derived(cart ? cart.lines.filter((l) => l.pantry).length : 0);
   function usePantry() { const n = haveCount; cart.lines.forEach((l) => { if (!l.done && inPantry(l)) l.pantry = true; }); toast(`🥫 Using ${n} ${n === 1 ? 'thing' : 'things'} from your pantry. They're off the shopping list`); }

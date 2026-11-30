@@ -38,6 +38,41 @@ export function daysLeft(useBy, now = new Date()) {
   return Math.round((new Date(y, m - 1, d).getTime() - today) / 864e5);
 }
 
+/* ---------------- canned, frozen, dried or fresh ---------------- */
+// Canned salmon is not salmon fillets, and frozen peas aren't fresh ones. The form comes from the name first,
+// then the shopping item's aisle or where the pantry item is kept. null means "could be either".
+const CANNED = /\b(canned|can of|cans?|tinned|tins?|jarred|in (?:water|oil|brine|syrup))\b/i;
+const FROZEN_W = /\b(frozen|freezer)\b/i;
+const DRIED = /\b(dried|dry|dehydrated|powder(?:ed)?|instant|flakes)\b/i;
+const FRESH_W = /\bfresh\b/i;
+export function formOfText(text) {
+  const t = String(text || '');
+  if (FROZEN_W.test(t)) return 'frozen';
+  if (CANNED.test(t)) return 'canned';
+  if (DRIED.test(t)) return 'dried';
+  if (FRESH_W.test(t)) return 'fresh';
+  return null;
+}
+/** A shopping item's form: from its name, else its aisle (frozen, canned, or fresh for produce, meat and seafood). */
+export function itemForm(it) {
+  const f = formOfText(it?.name); if (f) return f;
+  const c = String(it?.cat || '');
+  if (/frozen/i.test(c)) return 'frozen';
+  if (/canned|can\b/i.test(c)) return 'canned';
+  if (/produce|meat|seafood|fish|poultry|deli/i.test(c)) return 'fresh';
+  return null;
+}
+/** A pantry row's form: from its name, else where it's kept (freezer is frozen; fridge and counter are fresh). */
+export function pantryForm(p) {
+  const f = formOfText(p?.name) || formOfText(p?.amount); if (f) return f;
+  if (p?.place === 'freezer') return 'frozen';
+  if (p?.place === 'fridge' || p?.place === 'counter') return 'fresh';
+  return null;
+}
+export const sameForm = (a, b) => !a || !b || a === b;
+/** Can this pantry row stand in for this shopping item? */
+export const pantryFits = (p, it) => sameForm(pantryForm(p), itemForm(it));
+
 /* ---------------- matching names to your shopping items ---------------- */
 const NOISE = new Set(['fresh', 'large', 'small', 'medium', 'boneless', 'skinless', 'organic', 'whole', 'bag', 'bags', 'can', 'cans', 'jar', 'box', 'pack', 'package', 'bunch', 'lb', 'lbs', 'oz', 'pound', 'pounds', 'ounce', 'ounces', 'cup', 'cups', 'tbsp', 'tsp', 'half', 'some', 'of', 'a', 'an', 'the', 'and', 'or', 'about', 'leftover', 'chopped', 'diced', 'sliced', 'shredded', 'grated', 'plain', 'low', 'fat', 'free', 'style', 'mild']);
 const sing = (w) => w.replace(/(ies)$/, 'y').replace(/(oes)$/, 'o').replace(/([^s])s$/, '$1');
@@ -49,7 +84,9 @@ export function matchItem(text, items) {
   const t = tokens(text);
   if (!t.length) return null;
   let best = null, bestScore = 0;
+  const form = formOfText(text);
   items.forEach((it) => {
+    if (!sameForm(form, itemForm(it))) return;   // "canned salmon" isn't the salmon fillets
     const w = tokens(it.name);
     if (!w.length) return;
     const hit = w.filter((x) => t.includes(x)).length;
@@ -95,7 +132,8 @@ export function rankByPantry(recipes, pantry, items, priceOf = () => 0) {
       if (!it) return;
       const w = Math.max(1, priceOf(id) || 2);
       wAll += w;
-      const p = have.get(id) || byName.find((x) => !x.item_id && matchItem(x.name, [it]));
+      const linked = have.get(id);
+      const p = (linked && pantryFits(linked, it) ? linked : null) || byName.find((x) => !x.item_id && matchItem(x.name, [it]) && pantryFits(x, it));
       if (p) {
         got.push(it.name); wHave += w;
         const d = daysLeft(p.use_by, now);

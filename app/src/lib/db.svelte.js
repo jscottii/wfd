@@ -6,7 +6,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY, APP_URL } from './config.js';
 import { estimateFor, chainFactor } from './estimate.js';
 import { STORES_SEED, ITEMS_SEED, RECIPES, RECIPE_SERVINGS_SEED, RECIPE_ITEMS_SEED, HOME_DEFAULT, PANTRY_CHECK, SOURCE_URL, TIMELINE, STORAGE } from './seed.js';
 import { neededUnits, planPortions, parseBareMinimum, buildImport, parsePrepGuide, slug_ } from './planner.js';
-import { placeFor, useByFor, covers, matchItem } from './pantry.js';
+import { placeFor, useByFor, matchItem, pantryFits } from './pantry.js';
 import { NOT_FOUND_DAYS, RECEIPT_FRESH_DAYS } from './receipts.js';
 import { titleMatches_ } from './optimizer.js';
 
@@ -1085,8 +1085,7 @@ export const owned = (i) => i.have || pantryHas(i);
  *  that never got linked to a shopping item ("Bush's black beans" covers "Black beans"). */
 export function pantryHas(i) {
   if (!i) return false;
-  if (covers(app.pantry, i.id)) return true;
-  return app.pantry.some((p) => !p.item_id && !['low', 'out'].includes(p.level) && matchItem(p.name, [i]) === i);
+  return app.pantry.some((p) => !['low', 'out'].includes(p.level) && (p.item_id === i.id || (!p.item_id && matchItem(p.name, [i]) === i)) && pantryFits(p, i));
 }
 
 let hasBarcodeCol = true;
