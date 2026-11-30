@@ -46,6 +46,18 @@ function needFor(recipes, plan) {
   for (const [id, v] of Object.entries(plan.buy || {})) { if (!(id in n)) continue; if (v > 0) n[id] = v; else delete n[id]; }
   return n;
 }
+/** Why each thing is on this week's list: { [itemId]: { recipes: [titles], staple, extra } }. */
+export function whyOnList() {
+  const out = {}, add = (id) => (out[id] = out[id] || { recipes: [], staple: false, extra: false });
+  if (!listOnly()) {
+    const por = planPortions(app.plan, app.recipes);
+    const onPlan = app.recipes.filter((r) => por[r.id] || r.active);
+    for (const r of onPlan) for (const id of Object.keys(r.items || {})) { const w = add(id); const t = r.title.split(/, | with /i)[0]; if (!w.recipes.includes(t)) w.recipes.push(t); }
+  }
+  for (const [id, v] of Object.entries(app.plan.extra || {})) if (v > 0) add(id).extra = true;
+  for (const [id, v] of Object.entries(app.settings.staples || {})) if (v > 0) add(id).staple = true;
+  return out;
+}
 /** What one item costs for `packs` packages: your cheapest known price (which covers the item's base amount), else a typical price. */
 function itemCost(it, packs) {
   const row = app.prices[it.id] || {};

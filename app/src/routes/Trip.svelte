@@ -5,7 +5,7 @@
   import InstallApp from '../components/InstallApp.svelte';
   import { install } from '../lib/install.svelte.js';
   let hideInstall = $state(localStorage.getItem('mp-hide-install') === '1' || matchMedia('(min-width: 900px)').matches);
-  import { addPantry, removePantry, planWeekStart, markNotGot, clearNotGot, storeById, pantryHas, app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
+  import { whyOnList, addPantry, removePantry, planWeekStart, markNotGot, clearNotGot, storeById, pantryHas, app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
   import CartEditor from '../components/CartEditor.svelte';
   import OrderBar from '../components/OrderBar.svelte';
   import { linesFor } from '../lib/order.js';
@@ -57,6 +57,16 @@
   let toGo = $derived(plan ? plan.stores.reduce((a, st) => a + st.items.filter((it) => !itemById(it.id)?.have).reduce((b, it) => b + (it.price || 0), 0), 0) : 0);
   let editing = $state('');
   let picOf = $state(null);
+  // what each item is for: a recipe this week, or your everyday groceries (staples and things you added)
+  let why = $derived(whyOnList());
+  let show = $state('all');   // all | recipes | groceries
+  const isRecipe = (id) => (why[id]?.recipes.length || 0) > 0;
+  const shows = (id) => show === 'all' || (show === 'recipes' ? isRecipe(id) : !isRecipe(id));
+  function whyText(id) {
+    const w = why[id]; if (!w) return '';
+    if (w.recipes.length) return `For ${w.recipes.slice(0, 2).join(', ')}${w.recipes.length > 2 ? ` and ${w.recipes.length - 2} more` : ''}${w.staple ? ' · also a staple' : ''}`;
+    return w.staple ? 'Weekly staple' : w.extra ? 'You added it' : '';
+  }
   // swipe a list item: right = already have it (goes in the pantry), left = don't need it this week
   let undo = $state(null), undoT = null;
   const offerUndo = (msg, run) => { clearTimeout(undoT); undo = { msg, run }; undoT = setTimeout(() => (undo = null), 6000); };
@@ -201,13 +211,18 @@
       </div>
     {/if}
     <p class="small muted" style="margin:0 0 6px">Need something else? Tap the round <b>WFD</b> button to add it.</p>
+    <div class="seg whyseg" role="tablist" aria-label="Show">
+      <button class:on={show === 'all'} onclick={() => (show = 'all')}>Everything</button>
+      <button class:on={show === 'recipes'} onclick={() => (show = 'recipes')}>🍽️ For recipes</button>
+      <button class:on={show === 'groceries'} onclick={() => (show = 'groceries')}>🧺 Groceries</button>
+    </div>
     <p class="small muted" style="margin:4px 2px 8px">Swipe an item right if you already have it (it goes in your pantry), or left to take it off this week's list.</p>
     {#each plan.stores as st, i}
       {@const loc = byId[st.id]}
       <div class="stop">
         <div class="spread"><h2 style="margin:0"><span class="stopnum">{i + 1}</span>{loc?.short || st.short}</h2><b>{fmt(st.subtotal)}</b></div>
         <div class="small muted" style="margin:2px 0 6px 32px">{loc?.label || ''}{loc?.fromStart ? ` · ${loc.fromStart.minutes} min from start` : ''}</div>
-        {#each st.items.filter((x) => !app.plan.notGot?.[x.id]) as it}
+        {#each st.items.filter((x) => !app.plan.notGot?.[x.id] && shows(x.id)) as it}
           {@const item = itemById(it.id)}
           <div class="swrap listswipe">
           <span class="sw-l" aria-hidden="true">🥫 Have it, add to pantry</span><span class="sw-r" aria-hidden="true">Remove from list</span>
@@ -221,6 +236,7 @@
                 <button type="button" class="quiet" aria-label="One more" onclick={(e) => { e.preventDefault(); e.stopPropagation(); changeBuy(it.id, (n[it.id] || 1) + 1); }}>+</button>
                 {#if app.plan.buy?.[it.id] != null}<button type="button" class="quiet small" onclick={(e) => { e.preventDefault(); e.stopPropagation(); changeBuy(it.id, null); }}>reset</button>{/if}
               </span><br>
+              {#if whyText(it.id)}<span class="whyline" class:rec={isRecipe(it.id)}>{isRecipe(it.id) ? '🍽️' : '🧺'} {whyText(it.id)}</span><br>{/if}
               {#if item?.have && cartOf[it.id]}
                 {@const c = cartOf[it.id]}
                 <span class="small"><b>{c.paid != null ? fmt(c.paid) : 'no price'}</b>{c.p?.qty ? ` · ${c.p.qty} ${c.p.unit}${c.p.unit_price ? ` @ ${fmt(c.p.unit_price)}` : ''}` : ''}{!c.edited ? ' (estimate)' : ''}</span>
@@ -308,6 +324,10 @@
   .listswipe > .sw-l { background: #2f7d4f; }
   .undobar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav, 64px) + 30px + env(safe-area-inset-bottom, 0px)); z-index: 300; display: flex; align-items: center; gap: 8px; background: #1b2433; color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
   .undobar .quiet { color: #8fb4ff; font-weight: 700; }
+  .whyline { font-size: 12px; color: var(--muted); }
+  .whyline.rec { color: #8a5a00; }
+  .whyseg { margin: 6px 0 2px; }
+  .whyseg button { font-size: 13px; }
   .notcov { border-color: #f1c8bd; background: #fff8f6; }
   .picbtn { padding: 0; border: 0; background: none; margin: 0 8px 0 2px; flex: none; align-self: flex-start; line-height: 0; }
   .picsheet { text-align: center; width: min(380px, calc(100vw - 24px)); }

@@ -5,6 +5,10 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.43.0 - Nov 30, 2026
+- The shopping list shows what each item is for. Things for this week's recipes say which ones ("For Farro Bowl, Pulled Chicken"). Everyday groceries say "Weekly staple" or "You added it".
+- New buttons above the list to show everything, just what's for recipes, or just groceries.
+
 ## 1.42.0 - Nov 30, 2026
 - Swipe items on the shopping list. Swipe right if you already have something: it goes into your pantry and comes off the list. Swipe left to take it off this week's list without adding it to the pantry. Either way, Undo shows at the bottom for a few seconds.
 
