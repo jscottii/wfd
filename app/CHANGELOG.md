@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.46.0 - Nov 30, 2026
+- Ingredients you type into a recipe now make it onto the shopping list. When you save, each new line gets linked to the matching thing you already buy ("1 lb chicken thighs" goes with Boneless chicken thighs), or becomes a new shopping item if there isn't one. Salt, water, oil and lines like "For the sauce:" are skipped. Saving tells you what was added.
+
 ## 1.45.1 - Nov 30, 2026
 - Checking things off the shopping list is instant now. The whole list used to reload after each one, because a checked-off item goes into your pantry and that set off a re-plan. Now the item just gets checked and slides to the bottom of its store, and the rest of the list stays right where it was on your screen.
 

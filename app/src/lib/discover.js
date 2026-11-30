@@ -27,6 +27,18 @@ function sectionOf(name) {
 // "1 tablespoon garam masala" → "garam masala": you buy a jar, not a tablespoon
 const SMALL = /^[\d\s½¼¾⅓⅔⅛./-]+\s*(teaspoons?|tsp|tablespoons?|tbsp|tbs|cups?|cloves?|pinch(es)?|dash(es)?|sprigs?|handful|stalks?|bunch)\b\.?\s*(of\s+)?/i;
 const shopLine = (l) => l.replace(/\s*\((optional|or more|to taste)[^)]*\)/gi, '').replace(SMALL, '').replace(/,\s*(minced|diced|chopped|sliced|cut|peeled|grated|crushed|finely|thinly|to taste|divided|softened|melted)[^,]*$/i, '').trim();
+/** Typed ingredient lines → things to buy: [{ name, line, section }]. Skips salt, water and the like, and "For the sauce:" headings. */
+export function shoppingFromLines(lines) {
+  const out = [];
+  for (const raw of lines || []) {
+    const l0 = String(raw).trim(); if (!l0 || /:$/.test(l0)) continue;
+    const line = shopLine(l0); if (!line) continue;
+    const name = line.replace(/^[\d\s½¼¾⅓⅔⅛./-]+/, '').replace(/^(lbs?|pounds?|oz|ounces?|g|grams?|kg|ml|l|liters?|cans?|jars?|packages?|pkgs?|bags?|boxes?|bunch(es)?|heads?|cloves?|large|medium|small|whole)\b\.?\s*(of\s+)?/i, '').replace(/^((finely|roughly|thinly|freshly)\s+)?(chopped|minced|diced|sliced|grated|shredded|crushed|packed)\s+/i, '').replace(/\s+/g, ' ').trim();
+    if (!name || STAPLE.test(name)) continue;
+    out.push({ name: name[0].toUpperCase() + name.slice(1), line, section: sectionOf(line) });
+  }
+  return out;
+}
 const mealOf = (cat) => /breakfast/i.test(cat) ? 'Breakfast' : /dessert/i.test(cat) ? 'Snack' : /side|starter/i.test(cat) ? 'Side' : 'Dinner';
 const splitSteps = (t) => {
   const lines = String(t || '').split(/\r?\n+|(?<=\.)\s+(?=STEP|\d+\.)/).map((x) => x.replace(/^\s*(step\s*\d+[:.]?|\d+[.)])\s*/i, '').trim()).filter((x) => x.length > 3);

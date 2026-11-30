@@ -8,6 +8,8 @@
   import { saveSettings } from '../lib/db.svelte.js';
   import { nutritionOf } from '../lib/nutrition.js';
   import { suggest } from '../lib/fuzzy.js';
+  import { shoppingFromLines } from '../lib/discover.js';
+  import { tokens } from '../lib/pantry.js';
   const prefs = $derived(prefsOf(app.settings));
   import { app, portions, itemById, setRecipeActive, saveRecipe, deleteRecipe, importRecipeUrl, toast } from '../lib/db.svelte.js';
   import FindRecipes from '../components/FindRecipes.svelte';
@@ -60,13 +62,26 @@
     busy = true;
     try {
       const items = Object.fromEntries(e.items.filter((x) => x.id).map((x) => [x.id, Number(x.units) || 1]));
+      // ingredient lines you added by hand that aren't linked to anything to buy yet: link them to the matching shopping
+      // item, or make a new one, so they land on the shopping list when this recipe is on the plan
+      const typedNew = [];
+      const before = new Set((app.recipes.find((r) => r.id === e.id)?.ing || []).map((l) => l.trim()));
+      const words = (t) => tokens(t).filter((w) => w.length > 1);
+      const same = (name, it) => { const a = words(name), b = words(it.name); return a.length && a.every((w) => b.includes(w)); };   // "chicken thighs" is "Boneless chicken thighs"
+      const added = e.ingText.split('\n').map((l) => l.trim()).filter((l) => l && !before.has(l) && !/:/.test(l) && (l.match(/,/g) || []).length < 2);
+      for (const x of shoppingFromLines(added)) {
+        const linked = Object.keys(items).map(itemById).filter(Boolean);
+        if (linked.some((it) => same(x.name, it)) || typedNew.some((n) => same(x.name, n)) || e.newItems.some((n) => n.name.trim() && same(x.name, n))) continue;
+        const hit = app.items.find((it) => same(x.name, it) && words(it.name).length <= words(x.name).length + 1);
+        if (hit) items[hit.id] = items[hit.id] || 1; else typedNew.push({ name: x.name, cat: x.section === 'Meat & Seafood' ? 'Meat' : x.section, units: 1 });
+      }
       const orig = asNew ? asNew.orig : null;
       const id = await saveRecipe({ id: orig ? '' : e.id || '', title: (orig ? asNew.name : e.title).trim(), when: e.when, servings: Number(e.servings) || null, yield: e.yield, fridge: e.fridge, freeze: e.freeze,
         ing: e.ingText.split('\n').map((s) => s.trim()).filter(Boolean), steps: e.stepsText.split('\n').map((s) => s.trim()).filter(Boolean), tip: e.tip,
         custom: orig ? true : e.custom ?? true, active: e.active ?? true, source: e.source || '', items,
-        nutrition: ['nkcal', 'nprotein', 'ncarbs', 'nfat'].some((k) => Number(e[k]) > 0) ? { kcal: Number(e.nkcal) || null, protein: Number(e.nprotein) || null, carbs: Number(e.ncarbs) || null, fat: Number(e.nfat) || null } : null }, e.newItems.filter((n) => n.name.trim()));
+        nutrition: ['nkcal', 'nprotein', 'ncarbs', 'nfat'].some((k) => Number(e[k]) > 0) ? { kcal: Number(e.nkcal) || null, protein: Number(e.nprotein) || null, carbs: Number(e.ncarbs) || null, fat: Number(e.nfat) || null } : null }, [...typedNew, ...e.newItems].filter((n) => n.name.trim()));
       if (orig?.active) await setRecipeActive(orig.id, false);   // your version replaces it on this week's list
-      editing = null; open = id; toast(orig ? `✓ Saved as “${asNew.name.trim()}”. The original is still in your recipes.` : '✓ Saved');
+      editing = null; open = id; toast(orig ? `✓ Saved as “${asNew.name.trim()}”. The original is still in your recipes.` : typedNew.length ? `✓ Saved. ${typedNew.length === 1 ? typedNew[0].name + ' is' : typedNew.length + ' new ingredients are'} on your shopping items now` : '✓ Saved');
     } catch (err) { toast(err.message); }
     busy = false;
   }
