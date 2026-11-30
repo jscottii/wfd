@@ -498,6 +498,7 @@
                 {@const r = d[m] ? recipeById(d[m]) : null}
                 {@const before = r && days.slice(shape.from, shape.from + di).some((x) => SLOTS.some((s) => x[s] === r.id))}
                 {@const pc = cartOf(d[m])}
+                <div class="mealbox" class:empty={!d[m]} class:multi={d[m] && (sideOf(d, m) || moreOf(d, m).length)}>
                 {#if pc}
                   <div class="wslot projslot" style="position:relative" use:dragMeal={{ day: d.day, meal: m, on: true }}>
                     <button class="addplus" title="Add another dish" aria-label="Add another dish to {d.day} {m}" onclick={() => (addTo = { day: d.day, meal: m })}>+</button>
@@ -518,13 +519,14 @@
                 </div>
                 {/if}
                 {#if r && sideOf(d, m)}{@const sd = sideOf(d, m)}
-                  <div class="wside small"><span>+ {sd.title}{#if nutritionOf(sd)?.ok} <span class="muted">· {nutritionOf(sd).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {sd.title}" onclick={() => dropSide(d, m)}>✕</button></div>
+                  <div class="wdish"><span class="wwith">with</span><Dish r={sd} size={28} round={6} open={false} /><span class="grow"><b>{sd.title}</b>{#if nutritionOf(sd)?.ok}<span class="muted"> · {nutritionOf(sd).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {sd.title}" onclick={() => dropSide(d, m)}>✕</button></div>
                 {:else if r && kind(r) === 'main' && isLight(r) && sideFor(r) && (m === 'lunch' || m === 'dinner')}
-                  <div class="wside small sidehint"><button class="quiet" style="padding:0" onclick={async () => { d[m + '_side'] = await ensureSide(sideFor(r)); days = [...days]; manual = true; }}>+ Add {SIDES[sideFor(r)].title.toLowerCase()} (light meal)</button></div>
+                  <div class="wdish sidehint"><button class="quiet" style="padding:0" onclick={async () => { d[m + '_side'] = await ensureSide(sideFor(r)); days = [...days]; manual = true; }}>+ Add {SIDES[sideFor(r)].title.toLowerCase()} (light meal)</button></div>
                 {/if}
                 {#each moreOf(d, m) as x (x.v)}
-                  <div class="wside small"><span>+ {x.r ? x.r.title : `🛍️ ${x.c.name}`}{#if x.r && nutritionOf(x.r)?.ok} <span class="muted">· {nutritionOf(x.r).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {x.r?.title || x.c.name}" onclick={() => dropMore(d, m, x.v)}>✕</button></div>
+                  <div class="wdish"><span class="wwith">with</span>{#if x.r}<Dish r={x.r} size={28} round={6} open={false} />{:else}<span class="wemo">🛍️</span>{/if}<span class="grow"><b>{x.r ? x.r.title : x.c.name}</b>{#if x.r && nutritionOf(x.r)?.ok}<span class="muted"> · {nutritionOf(x.r).kcal} cal</span>{:else if x.c}<span class="muted"> · project list</span>{/if}</span><button class="quiet" aria-label="Remove {x.r?.title || x.c.name}" onclick={() => dropMore(d, m, x.v)}>✕</button></div>
                 {/each}
+                </div>
                 {#each suggestionsFor(d.day, m) as x (x.id)}{@const sr = recipeById(x.rid)}
                   <div class="sugg">
                     <Dish r={sr} size={30} round={6} />
@@ -629,6 +631,22 @@
   .wside { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 8px 6px 54px; color: var(--ink); }
   .wside .quiet { font-size: 12px; }
   .sidehint .quiet { font-size: 11px; font-weight: 500; color: var(--muted); }
+  /* one box per meal: the main dish on top, anything served with it listed inside the same box */
+  #weekgrid .wslots { grid-template-columns: 1fr; gap: 10px; }
+  .mealbox { border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
+  .mealbox.empty { border-style: dashed; background: transparent; }
+  .mealbox .wslot { border: 0; border-radius: 0; background: transparent; }
+  .mealbox .swrap { border-radius: 0; }
+  .mealbox .projslot { border: 0; border-radius: 0; }
+  .mealbox.multi { border-color: var(--accent); }
+  .wdish { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 12px; border-top: 1px solid var(--line); font-size: 13px; }
+  .wdish b { font-weight: 600; }
+  .wdish .quiet { font-size: 13px; padding: 2px 6px; }
+  .wdish.sidehint { border-top-style: dashed; padding: 4px 12px; }
+  .wwith { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); width: 30px; flex: none; }
+  .wemo { font-size: 20px; width: 28px; text-align: center; }
+  .sugg::before { content: 'Suggestion'; position: absolute; top: -8px; left: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--accent); background: var(--card); padding: 0 4px; }
+  .sugg { position: relative; margin-top: 10px !important; }
   .addplus { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border-radius: 50%; display: grid; place-items: center; font: 600 16px/1 system-ui, sans-serif; background: var(--card); color: var(--accent); border: 1px solid var(--line); z-index: 2; }
   .addplus:hover { background: var(--accent-soft, #e7eefb); }
   .wk-sum { margin: 10px 0 4px; padding: 10px; border-radius: 12px; background: var(--accent-soft); }

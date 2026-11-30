@@ -5,6 +5,10 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.40.2 - Nov 29, 2026
+- On Plan, each meal is now one box. Anything served with the main dish (a side, or a dish you added) is listed inside that box under "with", so it's clear it's part of the meal. Meals stack one per row instead of sitting side by side.
+- House suggestions have a "Suggestion" label and stay outside the meal box, so they don't look like they're already planned.
+
 ## 1.40.1 - Nov 29, 2026
 - On Plan, "Add another dish" is now a small + in the corner of each planned meal, so the meals themselves stand out. Side suggestions under a meal are smaller too.
 
