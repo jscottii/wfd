@@ -5,6 +5,10 @@
   import { CONTAINERS, SIZE_UNITS, joinContainer } from '../lib/units.js';
   import { sizeOf as sizeOfLib, containerOf } from '../lib/packsize.js';
   const mode = app.settings.units === 'metric' ? 'metric' : 'imperial';
+  // how many: whole ones, plus halves for an opened bag or a half-used jar (− from 1 goes to ½)
+  const half = (v) => { const n = Math.round(Number(String(v).replace(',', '.')) * 2) / 2; return n > 0 ? n : 0.5; };
+  const less = (c = 1) => (c > 1 ? Math.max(1, c - 1) : 0.5);
+  const more = (c = 1) => (c < 1 ? 1 : c + 1);
   // package size and container: see lib/packsize.js
   const sizeOf = (q) => sizeOfLib(q, mode);
 
@@ -148,7 +152,7 @@
     const rows = found.filter((f) => f.on && f.name.trim()).map((f) => {
       const it = matchItem(f.name, app.items);
       // "2 can (15 oz)": how many, what they come in, and each one's size, so the pantry knows how much you have
-      const amount = f.container ? joinContainer(f.count || 1, f.container, f.size, f.sizeUnit) : f.count > 1 ? `${f.count} × ${f.amount || 'pack'}` : f.amount || '';
+      const amount = f.container ? joinContainer(f.count || 1, f.container, f.size, f.sizeUnit) : (f.count || 1) !== 1 ? `${f.count} × ${f.amount || 'pack'}` : f.amount || '';
       return { item_id: it?.id || null, name: it ? it.name : f.name.trim(), amount, ...(f.code ? { barcode: f.code } : {}) };
     });
     if (!rows.length) return;
@@ -211,9 +215,10 @@
           </div>
           <!-- how many of this you have -->
           <div class="qty" aria-label="How many">
-            <button type="button" class="ghost" aria-label="One fewer" onclick={() => (f.count = Math.max(1, (f.count || 1) - 1))}>−</button>
-            <input type="number" min="1" inputmode="numeric" value={f.count || 1} aria-label="How many {f.name || 'of this'}" onchange={(e) => (f.count = Math.max(1, Math.round(+e.currentTarget.value) || 1))} />
-            <button type="button" class="ghost" aria-label="One more" onclick={() => (f.count = (f.count || 1) + 1)}>+</button>
+            <button type="button" class="ghost" aria-label="Less" onclick={() => (f.count = less(f.count))}>−</button>
+            <input type="number" min="0.5" step="0.5" inputmode="decimal" value={f.count || 1} aria-label="How many {f.name || 'of this'}" onchange={(e) => (f.count = half(e.currentTarget.value))} />
+            <button type="button" class="ghost" aria-label="More" onclick={() => (f.count = more(f.count))}>+</button>
+            <button type="button" class="ghost halfbtn" class:on={(f.count || 1) % 1 !== 0} aria-label="Add or take off a half" title="Half of one (an opened bag or a half-used jar)" onclick={() => (f.count = (f.count || 1) % 1 ? Math.max(1, Math.floor(f.count)) : (f.count || 1) === 1 ? 0.5 : (f.count || 1) + 0.5)}>½</button>
           </div>
         </div>
       {/each}
@@ -233,4 +238,6 @@
   .cam-aim { position: absolute; left: 15%; right: 15%; top: 32%; bottom: 32%; border: 3px solid #fff; border-radius: 10px; box-shadow: 0 0 0 999px rgba(0,0,0,.25); }
   .photo-btn { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 28px 12px; border: 2px dashed var(--accent); border-radius: 12px; color: var(--accent); font-weight: 700; cursor: pointer; background: var(--accent-soft); }
   .sticky-actions { position: sticky; bottom: -14px; background: var(--card); padding: 12px 0 6px; margin-top: 10px; border-top: 1px solid var(--line); }
+  .halfbtn { font-weight: 700; padding-left: 10px; padding-right: 10px; }
+  .halfbtn.on { background: var(--accent); color: #fff; border-color: var(--accent); }
 </style>

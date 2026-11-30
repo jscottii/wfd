@@ -5,6 +5,10 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.41.2 - Nov 30, 2026
+- Halves in the pantry. When you scan, the count now goes in halves too: tap − at 1 for ½, or tap the ½ button for an opened bag or a half-used jar (1 becomes 1½). You can also type 0.5 or 2.5.
+- On the Pantry page, each amount has a ½ button next to it that adds or takes off a half.
+
 ## 1.41.1 - Nov 30, 2026
 - The pantry knows canned, frozen, dried and fresh apart. Canned salmon no longer counts as the fresh salmon a recipe needs, and frozen spinach doesn't cover baby spinach. WFD goes by the name first ("canned", "frozen", "dried"), then where the pantry item is kept (freezer, fridge or shelf) and which aisle the shopping item is in.
 - This applies to the shopping list, "Pick for me" when it uses your pantry, recipe ideas from the pantry, and cooking a project list from the pantry.
