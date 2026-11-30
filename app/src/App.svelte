@@ -62,11 +62,25 @@
     page = p; window.scrollTo(0, 0);
   }
   $effect(() => { const f = () => { const h = location.hash.slice(1); if (PAGES.includes(h)) page = h; else if (h === 'receipt') ui.receipt = true; }; addEventListener('hashchange', f); addEventListener('popstate', f); return () => { removeEventListener('hashchange', f); removeEventListener('popstate', f); }; });
-  start();
+  // still on "Loading…" after a while (or sign-in failed): offer a way out instead of a spinner forever
+  let slow = $state(false), startErr = $state('');
+  setTimeout(() => (slow = true), 12000);
+  start().catch((e) => (startErr = String(e?.message || e)));
+  async function freshStart() {
+    try { for (const k of await caches.keys()) await caches.delete(k); const regs = await navigator.serviceWorker?.getRegistrations?.(); for (const r of regs || []) await r.unregister(); } catch {}
+    location.reload();
+  }
 </script>
 
 {#if !app.ready}
-  <div class="page row" style="padding-top:30vh;justify-content:center"><span class="spinner"></span> Loading…</div>
+  <div class="page" style="padding-top:28vh;text-align:center">
+    {#if startErr}<p>{startErr}</p>{:else}<p class="row" style="justify-content:center"><span class="spinner"></span> Loading…</p>{/if}
+    {#if slow || startErr}
+      <p class="small muted">{startErr ? '' : 'This is taking longer than usual.'}</p>
+      <div class="row" style="justify-content:center;gap:8px"><button onclick={() => location.reload()}>Try again</button><button class="ghost" onclick={freshStart}>Clear and reload</button></div>
+      <p class="small muted" style="margin-top:8px">"Clear and reload" gets a fresh copy of the app. Your plans and lists are saved online and stay put.</p>
+    {/if}
+  </div>
 {:else if !app.session}
   <Login />
   <SiteFooter page="login" go={() => {}} />

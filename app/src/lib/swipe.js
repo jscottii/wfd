@@ -4,13 +4,17 @@ export function swipe(node, opts) {
   let x0 = 0, y0 = 0, dx = 0, id = null, dragging = false, lock = null;
   const TH = 80;
   node.style.touchAction = 'pan-y';
+  node.dataset.ownSwipe = '1';   // a swipeable row inside a swipeable area (a meal inside a day): the row gets the swipe
   const hint = (v) => { const p = node.parentElement; if (!p) return; if (v) p.dataset.swipe = v; else delete p.dataset.swipe; };
   const down = (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const inner = e.target.closest?.('[data-own-swipe]');
+    if (inner && inner !== node && (inner.__swipeOpts?.left || inner.__swipeOpts?.right)) return;
     x0 = e.clientX; y0 = e.clientY; dx = 0; id = e.pointerId; dragging = true; lock = null;
   };
   const move = (e) => {
     if (!dragging || e.pointerId !== id) return;
+    if (document.body.classList.contains('dragging-meal')) { dragging = false; return; }   // press-and-hold drag is moving it instead
     const ddx = e.clientX - x0, ddy = e.clientY - y0;
     if (!lock) {
       if (Math.abs(ddx) > 10 && Math.abs(ddx) > Math.abs(ddy) * 1.3) { lock = 'x'; try { node.setPointerCapture(id); } catch {} }
@@ -40,12 +44,13 @@ export function swipe(node, opts) {
     }
     dx = 0;
   };
+  node.__swipeOpts = opts;
   node.addEventListener('pointerdown', down);
   node.addEventListener('pointermove', move);
   node.addEventListener('pointerup', up);
   node.addEventListener('pointercancel', up);
   return {
-    update(o) { opts = o; },
+    update(o) { opts = o; node.__swipeOpts = o; },
     destroy() { node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); },
   };
 }

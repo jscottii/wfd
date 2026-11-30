@@ -332,8 +332,10 @@ export async function deletePlan() {
   if (on.length) await sb.from('recipes').update({ active: false }).in('id', on);
   app.recipes.forEach((r) => (r.active = false));
 }
+// a request that never answers (a bad connection, a server hiccup) shouldn't leave the app on "Loading…" forever
+const within = (p, ms, what) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error(`Couldn't reach WFD (${what} took too long). Check your connection and tap Try again.`)), ms))]);
 export async function start() {
-  const { data } = await sb.auth.getSession();
+  const { data } = await within(sb.auth.getSession(), 15000, 'signing in');
   app.session = data.session; app.user = data.session?.user || null;
   sb.auth.onAuthStateChange((_e, s) => {
     const was = !!app.session; app.session = s; app.user = s?.user || null;
@@ -349,11 +351,11 @@ async function boot() {
     const code = pendingCode();
     // an invite link always adds you to that household and switches to it (even if you already have one)
     if (code) { const { error: je } = await sb.rpc('join_with_code', { code }); clearPendingCode(); if (je) app.error = je.message; }
-    const { data, error } = await sb.rpc('ensure_household');
+    const { data, error } = await within(sb.rpc('ensure_household'), 20000, 'your household');
     if (error) fail(error);
     app.household = data.household_id;
     if (data.created) await seedHousehold();
-    await loadAll();
+    await within(loadAll(), 25000, 'loading your data');
     repairItems().catch(() => {});
     loadHouseholds();
     setTimeout(() => backfillImages().catch(() => {}), 4000);

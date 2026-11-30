@@ -205,7 +205,7 @@
 
   let slotPick = $state(null);   // { day, meal } being changed
   let preview = $state(null);    // { r, d, m }: recipe shown in the overlay
-  // swipe left = take the recipe off this week's plan (every spot it's in); swipe right = just empty that spot. Both can be undone.
+  // swipe a meal: left = empty that spot, right = take the recipe off this week's plan (every spot it's in). Both can be undone.
   let undo = $state(null), snap = null, undoT = 0;
   const takeSnap = () => (snap = { sel: { ...sel }, days: days.map((d) => ({ ...d })), manual });
   const offer = (text) => { undo = text; clearTimeout(undoT); undoT = setTimeout(() => (undo = null), 7000); };
@@ -481,7 +481,7 @@
   {#if picked.length}
     <div class="card" id="weekgrid" style="scroll-margin-top:60px">
       <h3 style="margin:0">Which meal, which day</h3>
-      <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Swipe left or right for the next day, or tap a day. Tap a meal to see the recipe or change it. To move a meal to another day, press and hold it, then drag it onto that day. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
+      <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Swipe left or right for the next day, or tap a day. Tap a meal to see the recipe or change it. Swipe a meal left to take it off that day, or right to take it off the whole week. To move a meal to another day, press and hold it, then drag it onto that day. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
       <div class="dstrip" role="tablist">
         {#each days.slice(first, shape.to + 1) as d, di}
           {@const k = first + di}
@@ -513,8 +513,8 @@
                   </div>
                 {:else}
                 <div class="swrap">
-                
-                <button class="wslot" class:empty={!r} use:dragMeal={{ day: d.day, meal: m, on: !!r }} onclick={() => (r ? (preview = { r, d, m }) : (slotPick = { day: d.day, meal: m }))}>
+                {#if r}<span class="sw-l" aria-hidden="true">Off the whole week</span><span class="sw-r" aria-hidden="true">Off {d.day.slice(0, 3)}</span>{/if}
+                <button class="wslot" class:empty={!r} use:swipe={r ? { left: () => clearSpot(d, m), right: () => dropFromPlan(r.id) } : {}} use:dragMeal={{ day: d.day, meal: m, on: !!r }} onclick={() => (r ? (preview = { r, d, m }) : (slotPick = { day: d.day, meal: m }))}>
                   <span class="small muted wmeal">{m[0].toUpperCase() + m.slice(1)}</span>
                   {#if r}
                     <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><Dish {r} size={38} round={8} open={false} /><span class="wname">{short(r)}{#if before} <span class="pill">leftovers</span>{/if}{#if nutritionOf(r)?.ok}{@const n = nutritionOf(r)}<span class="wmac">{n.kcal} cal · {n.protein}P {n.carbs}C {n.fat}F</span>{/if}</span></span>
@@ -640,7 +640,7 @@
   #weekgrid .wslots { grid-template-columns: 1fr; gap: 10px; }
   .mealbox { border: 1px solid var(--line); border-radius: 12px; background: var(--card); overflow: hidden; }
   .mealbox.empty { border-style: dashed; background: transparent; }
-  .mealbox .wslot { border: 0; border-radius: 0; background: transparent; }
+  .mealbox .wslot { border: 0; border-radius: 0; background: var(--card); }
   .mealbox .swrap { border-radius: 0; }
   .mealbox .projslot { border: 0; border-radius: 0; }
   .mealbox.multi { border-color: var(--accent); }

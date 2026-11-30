@@ -1,6 +1,6 @@
 <script>
   // One day's meals, from the calendar. Swipe left for the next day, right for the day before (or use the arrows).
-  import { planWeekStart, app, recipeById, setDayMeal, addDish, removeDish, dishesIn, toast } from '../lib/db.svelte.js';
+  import { planForWeek, planWeekStart, app, recipeById, setDayMeal, addDish, removeDish, dishesIn, toast } from '../lib/db.svelte.js';
   import RecipePicker from './RecipePicker.svelte';
   import { ui, openCart } from '../lib/ui.svelte.js';
   import { swipe } from '../lib/swipe.js';
@@ -43,6 +43,15 @@
     try { await addDish(info.start, info.name, adding, value); } catch (e) { toast(e.message); }
   }
   async function dropIt(m, value) { try { await removeDish(info.start, info.name, m, value); } catch (e) { toast(e.message); } }
+  // swipe a meal: left = off this day, right = off every day of that week
+  async function offDay(m, v) { try { await removeDish(info.start, info.name, m, v); toast(`Took it off ${info.name} ${m}`); } catch (e) { toast(e.message); } }
+  async function offWeek(v) {
+    try {
+      const days = planForWeek(info.start)?.days || [];
+      for (const d of days) for (const m of ['breakfast', 'lunch', 'dinner', 'snack']) if (dishesIn(d, m).includes(v)) await removeDish(info.start, d.day, m, v);
+      toast('Took it off the whole week');
+    } catch (e) { toast(e.message); }
+  }
   async function setMeal(value) {
     busy = true;
     try { await setDayMeal(info.start, info.name, editing, value); toast(value ? `✓ ${info.name} ${editing} changed` : `✓ ${info.name} ${editing} cleared`); editing = ''; q = ''; }
@@ -70,12 +79,14 @@
       <div class="dmeal">
         <div class="spread"><span class="small muted dm">{x.m[0].toUpperCase() + x.m.slice(1)}</span><button class="quiet small" onclick={() => { editing = x.m; q = ''; }}>{x.r || x.cart ? 'Change' : '＋ Add'}</button></div>
         {#if x.r}
-          <button class="drow" onclick={() => (ui.preview = { r: x.r })}>
+          <div class="swrap"><span class="sw-l" aria-hidden="true">Off the whole week</span><span class="sw-r" aria-hidden="true">Off {info.name.slice(0, 3)}</span>
+          <button class="drow" use:swipe={{ left: () => offDay(x.m, x.r.id), right: () => offWeek(x.r.id) }} onclick={() => (ui.preview = { r: x.r })}>
             <Dish r={x.r} size={64} round={12} open={false} />
             <span class="grow"><b>{x.r.title}</b>{#if x.side}<br><span class="small muted">+ {x.side.title}</span>{/if}<br><MealFacts r={x.r} compact /></span>
-          </button>
+          </button></div>
         {:else if x.cart}
-          <button class="drow" onclick={() => { openCart(x.cart.id); go?.('trip'); }}><span style="font-size:40px">🛍️</span><span class="grow"><b>{x.cart.name}</b><br><span class="small muted">Project list · tap for its list</span></span></button>
+          <div class="swrap"><span class="sw-l" aria-hidden="true">Off the whole week</span><span class="sw-r" aria-hidden="true">Off {info.name.slice(0, 3)}</span>
+          <button class="drow" use:swipe={{ left: () => offDay(x.m, 'cart:' + x.cart.id), right: () => offWeek('cart:' + x.cart.id) }} onclick={() => { openCart(x.cart.id); go?.('trip'); }}><span style="font-size:40px">🛍️</span><span class="grow"><b>{x.cart.name}</b><br><span class="small muted">Project list · tap for its list</span></span></button></div>
         {:else}
           <span class="small muted" style="padding:10px 0;display:block">Nothing planned</span>
         {/if}
@@ -115,4 +126,5 @@
   .drow { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; background: none; color: var(--ink); padding: 6px 0; font-weight: 400; }
   .drow b { font-size: 17px; }
   .dmore { display: flex; align-items: center; gap: 6px; padding: 2px 0 2px 76px; }
+  .dmeal .swrap > .drow { position: relative; background: var(--card); width: 100%; }
 </style>

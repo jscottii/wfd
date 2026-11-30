@@ -5,6 +5,11 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.47.0 - Nov 30, 2026
+- On Plan, swipe a meal left to take it off that day, or right to take it off the whole week. Swiping anywhere else still moves between days. Undo works for both. The day view in the calendar has the same swipes.
+- If the app can't reach WFD while it opens, it no longer sits on "Loading…" forever. After a few seconds you get Try again and Clear and reload. Clear and reload fetches a fresh copy of the app, and your plans and lists stay put.
+- Planning a trip is quicker again. Stores without a saved address are skipped, except Costco, which WFD looks up on its own.
+
 ## 1.46.0 - Nov 30, 2026
 - Ingredients you type into a recipe now make it onto the shopping list. When you save, each new line gets linked to the matching thing you already buy ("1 lb chicken thighs" goes with Boneless chicken thighs), or becomes a new shopping item if there isn't one. Salt, water, oil and lines like "For the sauce:" are skipped. Saving tells you what was added.
 

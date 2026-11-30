@@ -42,7 +42,7 @@ export async function planTrip() {
     if (!items.length) { trip.result = { empty: true }; return; }
     const enabled = (Array.isArray(s.enabledStores) ? s.enabledStores : String(s.enabledStores || '').split(',')).map((x) => x.trim()).filter(Boolean);
     // a store with no saved address still counts when WFD looks up the nearest location of each chain (Costco usually has none saved)
-    const stores = app.stores.filter((st) => st.enabled !== false && (!!st.address || s.nearestStores !== false) && enabled.includes(st.id) && (!st.bulk || s.costcoMember));
+    const stores = app.stores.filter((st) => st.enabled !== false && (!!st.address || (st.bulk && s.nearestStores !== false)) && enabled.includes(st.id) && (!st.bulk || s.costcoMember));
     // starting somewhere other than home ("Here" or a typed address): use the stores near that place, and "come back" means back there
     const away = trip.start !== 'home';
     const start = startAddress(), home = away ? start : s.homeAddress;

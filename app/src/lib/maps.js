@@ -145,7 +145,7 @@ export async function nearestAndMatrix(start, end, stores, useNearest, onStep, {
   onStep?.('Finding your start on the map…');
   const s = await geocode(start), e = await geocode(end);
   let found = stores.map((st) => ({ ...st }));
-  const geos = await Promise.all(found.map((st) => geocode(st.address).catch(() => null)));
+  const geos = await Promise.all(found.map((st) => (String(st.address || '').trim() ? geocode(st.address).catch(() => null) : null)));
   found.forEach((st, i) => { if (geos[i]) Object.assign(st, { lat: geos[i].lat, lng: geos[i].lng, label: st.address, home: true }); });
 
   let cands = [];
