@@ -2,6 +2,23 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import { app, addPantry, callProxy, toast, track } from '../lib/db.svelte.js';
   import { matchItem } from '../lib/pantry.js';
+  import { CONTAINERS, SIZE_UNITS, joinContainer } from '../lib/units.js';
+  const mode = app.settings.units === 'metric' ? 'metric' : 'imperial';
+  // the package size from the label ("15.25 oz (432 g)" → 15.25 oz), in your units when the label has them
+  const UNIT = { oz: 'oz', 'fl oz': 'fl oz', floz: 'fl oz', lb: 'lb', lbs: 'lb', g: 'g', gr: 'g', kg: 'kg', ml: 'ml', cl: 'cl', l: 'L', ct: 'ct', count: 'ct', pcs: 'ct', pieces: 'ct', eggs: 'ct' };
+  function sizeOf(q) {
+    const found = [...String(q || '').toLowerCase().matchAll(/([\d]+(?:[.,]\d+)?)\s*(fl\.?\s?oz|floz|oz|lbs?|kg|gr?|ml|cl|l|ct|count|pcs|pieces|eggs)\b/g)]
+      .map((m) => { let n = Number(m[1].replace(',', '.')), u = UNIT[m[2].replace(/\.|\s/g, '').replace('floz', 'fl oz')] || UNIT[m[2]]; if (u === 'cl') { n *= 10; u = 'ml'; } return { n, u }; }).filter((x) => x.u && x.n > 0);
+    return found.find((x) => SIZE_UNITS[mode].includes(x.u)) || found[0] || null;
+  }
+  // what it comes in, from the package info, else a good guess from the kind of food
+  function containerOf(p) {
+    const t = `${(p.packaging_tags || []).join(' ')} ${p.packaging || ''}`.toLowerCase();
+    const pick = [['can', /\bcan\b|\btin\b|en:can|metal/], ['jar', /jar/], ['bottle', /bottle/], ['carton', /carton|tetra/], ['tub', /tub|pot\b/], ['box', /box|cardboard/], ['bag', /bag|pouch|sachet|wrapper/]].find(([, re]) => re.test(t));
+    if (pick) return pick[0];
+    const c = `${(p.categories_tags || []).join(' ')} ${p.product_name || ''}`.toLowerCase();
+    return /canned|beans|soup|tomato-paste|tuna/.test(c) ? 'can' : /milks?\b|juice|broth|stock|eggs/.test(c) ? 'carton' : /cereal|pasta|cracker|cookie|tea/.test(c) ? 'box' : /sauce|ketchup|dressing|oil|vinegar|syrup|drink|water|soda/.test(c) ? 'bottle' : /jam|peanut-butter|spread|salsa|pickle/.test(c) ? 'jar' : /yogurt|ice-cream|cream-cheese|butter/.test(c) ? 'tub' : /chips|snack|rice|flour|sugar|nuts|frozen|bread|coffee/.test(c) ? 'bag' : 'pack';
+  }
   // Fill the pantry with the camera: scan barcodes (free product lookup), or snap a photo of a shelf or the fridge
   // (an AI lists what it sees). Everything lands in a list to check before it's added.
   let { onclose } = $props();
@@ -16,13 +33,13 @@
     for (const c of tries) {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
       try {
-        const j = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(c)}.json?fields=product_name,product_name_en,generic_name,brands,quantity`, { signal: ctl.signal }).then((r) => r.json());
+        const j = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(c)}.json?fields=product_name,product_name_en,generic_name,brands,quantity,packaging,packaging_tags,categories_tags`, { signal: ctl.signal }).then((r) => r.json());
         const p = j.product || {};
         const name = (p.product_name_en || p.product_name || p.generic_name || '').trim();
-        if (name) return { name: name.replace(/\s+/g, ' '), brand: (p.brands || '').split(',')[0].trim(), amount: (p.quantity || '').replace(/\s+/g, ' ').trim() };
+        if (name) { const sz = sizeOf(p.quantity); return { name: name.replace(/\s+/g, ' '), brand: (p.brands || '').split(',')[0].trim(), amount: (p.quantity || '').replace(/\s+/g, ' ').trim(), container: containerOf({ ...p, product_name: name }), size: sz?.n ?? null, sizeUnit: sz?.u || SIZE_UNITS[mode][0] }; }
       } catch {} finally { clearTimeout(t); }
     }
-    return { name: '', brand: '', amount: '' };
+    return { name: '', brand: '', amount: '', container: 'pack', size: null, sizeUnit: SIZE_UNITS[mode][0] };
   }
   async function onCode(code, manual = false) {
     const now = Date.now();
@@ -38,7 +55,7 @@
       flash = code; setTimeout(() => flash === code && (flash = ''), 1200);
       return;
     }
-    found = [{ code, name: '', amount: '', brand: '', on: true, count: 1, looking: true }, ...found];
+    found = [{ code, name: '', amount: '', brand: '', on: true, count: 1, looking: true, container: 'pack', size: null, sizeUnit: SIZE_UNITS[mode][0] }, ...found];
     const p = await lookup(code);
     // update the row through the list (the list holds its own reactive copy, so changing the original did nothing)
     const row = found.find((f) => f.code === code);
@@ -141,7 +158,9 @@
   async function addAll() {
     const rows = found.filter((f) => f.on && f.name.trim()).map((f) => {
       const it = matchItem(f.name, app.items);
-      return { item_id: it?.id || null, name: it ? it.name : f.name.trim(), amount: f.count > 1 ? `${f.count} × ${f.amount || 'pack'}` : f.amount || '' };
+      // "2 can (15 oz)": how many, what they come in, and each one's size, so the pantry knows how much you have
+      const amount = f.container ? joinContainer(f.count || 1, f.container, f.size, f.sizeUnit) : f.count > 1 ? `${f.count} × ${f.amount || 'pack'}` : f.amount || '';
+      return { item_id: it?.id || null, name: it ? it.name : f.name.trim(), amount };
     });
     if (!rows.length) return;
     busy = 'add';
@@ -190,7 +209,15 @@
             {#if f.looking}<span class="small muted"><span class="spinner"></span> Looking up {f.code}…</span>
             {:else}
               <input bind:value={f.name} placeholder={f.code ? `Not found (${f.code}). Type its name` : 'Name'} style="padding:6px" />
-              <span class="small muted">{[f.brand, f.amount].filter(Boolean).join(' · ')}</span>
+              <span class="small muted">{f.brand}</span>
+              {#if !f.looking && f.code}
+                <div class="pk">
+                  <select bind:value={f.container} aria-label="What it comes in">{#each CONTAINERS as c}<option value={c}>{c}</option>{/each}</select>
+                  <span class="small muted">of</span>
+                  <input type="number" min="0" step="any" inputmode="decimal" bind:value={f.size} placeholder="size" aria-label="Size of each" />
+                  <select bind:value={f.sizeUnit} aria-label="Size unit">{#each SIZE_UNITS[mode] as u}<option value={u}>{u}</option>{/each}{#if f.sizeUnit && !SIZE_UNITS[mode].includes(f.sizeUnit)}<option value={f.sizeUnit}>{f.sizeUnit}</option>{/if}</select>
+                </div>
+              {/if}
             {/if}
           </div>
           <!-- how many of this you have -->
@@ -208,6 +235,7 @@
 
 <style>
   .scan { max-width: 520px; }
+  .pk { display: flex; gap: 4px; align-items: center; margin-top: 4px; } .pk select, .pk input { padding: 4px 6px; font-size: 13px; width: auto; } .pk input { width: 4.5em; }
   .flash { animation: fl 1.2s ease-out; } @keyframes fl { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
   .qty { display: flex; align-items: center; gap: 2px; flex: none; } .qty button { padding: 6px 10px; } .qty input { width: 3em; text-align: center; padding: 6px 2px; }
   .cam { position: relative; background: #111; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center; }
