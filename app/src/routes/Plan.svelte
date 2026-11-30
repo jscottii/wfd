@@ -3,7 +3,7 @@
   import { swipe } from '../lib/swipe.js';
   import RecipePreview from '../components/RecipePreview.svelte';
   import AdSlot from '../components/AdSlot.svelte';
-  import { voteWeek, app, saveSettings, itemById, recipeById, saveRecipe, cheapestPrice, savePlan, deletePlan, estimateList, toast, suggestionsFor, upvoteSuggestion, useSuggestion, dropSuggestion, iUpvoted, owned, track, importRecipes } from '../lib/db.svelte.js';
+  import { planWeekStart, voteWeek, app, saveSettings, itemById, recipeById, saveRecipe, cheapestPrice, savePlan, deletePlan, estimateList, toast, suggestionsFor, upvoteSuggestion, useSuggestion, dropSuggestion, iUpvoted, owned, track, importRecipes } from '../lib/db.svelte.js';
   import { CUISINES, findIdeas, mealDetail, fromMealDb, findByIngredients } from '../lib/discover.js';
   import { pickMix, recipesNeeded, placeRecipes } from '../lib/mix.js';
   import { conflicts, prefsOf } from '../lib/diet.js';
@@ -295,7 +295,9 @@
       if (autoSides) { topping = 'Adding sides to light meals…'; await addSides(); topping = ''; }
     } catch (e) { err = e.message; topping = ''; }
   }
-  $effect(() => { if (ui.act === 'soon') { ui.act = ''; usePantry = true; pickForMe(); setTimeout(() => document.querySelector('.pickfor')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); } else if (ui.act === 'pick') { ui.act = ''; pickForMe(); setTimeout(() => document.querySelector('.pickfor')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); } });
+  // from the WFD button: pick, then jump once to the result (no smooth scroll while the picks are still loading in)
+  const showPicks = () => requestAnimationFrame(() => document.querySelector('.progress')?.scrollIntoView({ behavior: 'auto', block: 'start' }));
+  $effect(() => { if (ui.act === 'soon') { ui.act = ''; usePantry = true; pickForMe().then(showPicks); } else if (ui.act === 'pick') { ui.act = ''; pickForMe().then(showPicks); } });
   // the shopping list's rough cost, updated as you pick meals
   // when the plan on screen is the saved one and the trip is already priced, show the trip's own total so both match
   let unchanged = $derived(JSON.stringify(Object.keys(sel).filter((k) => sel[k]).sort()) === JSON.stringify(app.recipes.filter((r) => r.active).map((r) => r.id).sort())
@@ -592,7 +594,7 @@
             {#each app.carts as c (c.id)}
               <button class="chip" class:on={sd[slotPick.meal] === 'cart:' + c.id} onclick={() => { sd[slotPick.meal] = 'cart:' + c.id; delete sd[slotPick.meal + '_side']; manual = true; slotPick = null; }}>{c.name}{c.people ? ` · ${c.people}` : ''}</button>
             {/each}
-            <button class="chip newp" onclick={() => { ui.cartFor = { start: app.plan.weekOf || '', day: slotPick.day, meal: slotPick.meal }; slotPick = null; openCart('new'); go('trip'); }}>＋ New project list</button>
+            <button class="chip newp" onclick={() => { ui.cartFor = { start: planWeekStart(), day: slotPick.day, meal: slotPick.meal }; slotPick = null; openCart('new'); go('trip'); }}>＋ New project list</button>
           </div>
         </div>
         <p class="small muted" style="margin:12px 0 4px">Or pick a recipe</p>

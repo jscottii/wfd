@@ -570,7 +570,7 @@ export async function startUpcoming(start) {
 
 export async function savePlan({ household, shape, days, selected, startNewWeek, pantry, sourceUrl }) {
   const { weeks: _old, ...rest } = app.plan;
-  const plan = { ...rest, household: Number(household) || 3, days, ...(shape ? { shape } : {}) };
+  const plan = { ...rest, household: Number(household) || 3, days, ...(shape ? { shape } : {}), weekOf: planWeekStart() };
   if (startNewWeek) { plan.prepDone = {}; plan.timers = {}; plan.buy = {}; plan.extra = Object.fromEntries(Object.entries(plan.extra || {}).filter(([id]) => itemById(id) && !itemById(id).have)); }   // extras you haven't bought yet carry over
   const { error } = await sb.from('week_plan').upsert({ household_id: app.household, data: plan, updated_at: new Date().toISOString() });
   if (error) fail(error);
@@ -596,7 +596,9 @@ export async function savePlan({ household, shape, days, selected, startNewWeek,
 const isoMonday = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 /** The week suggestions belong to: the planned week, else this week. */
 // (on a weekend with no week planned yet, that's the coming week)
-export const voteWeek = () => app.plan.weekOf || isoMonday(new Date(Date.now() + ([0, 6].includes(new Date().getDay()) ? 2 : 0) * 864e5));
+/** The week you're planning: this week on weekdays, next week from Saturday on (or a later week the plan was made for). */
+export const planWeekStart = () => { const t = isoMonday(new Date(Date.now() + ([0, 6].includes(new Date().getDay()) ? 2 : 0) * 864e5)); const w = app.plan.weekOf; return w && w > t ? w : t; };
+export const voteWeek = () => planWeekStart();
 const voterName = () => myName() || app.settings.memberNames?.[app.user?.id] || String(app.user?.email || '').split('@')[0] || 'Someone';
 /** { recipeId: [{ id, name }] } — who in the household wants each recipe this week. */
 export function votes() { return app.settings.votes?.[voteWeek()] || {}; }
@@ -615,11 +617,10 @@ export async function toggleVote(rid) {
 }
 /** Set one meal on one day of any week: this week's plan or an upcoming week. value is a recipe id, "cart:<id>" or "" (nothing). */
 export async function setDayMeal(start, dayName, slot, value) {
-  const thisMon = isoMonday();
   const hh = Number(app.plan.household) || Number(app.settings.householdSize) || 3;
   const blank = () => WEEKDAYS.map((d) => ({ day: d, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }));
   const put = (days) => { const list = (days?.length ? days : blank()).map((d) => ({ ...d })); let x = list.find((d) => d.day === dayName); if (!x) { x = { day: dayName, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }; list.push(x); } x[slot] = value; delete x[slot + '_side']; if (!value) delete x[slot + '_more']; return list; };
-  if (start === (app.plan.weekOf || thisMon)) {
+  if (start === planWeekStart()) {
     const days = put(app.plan.days);
     const on = app.recipes.filter((r) => r.active).map((r) => r.id);
     await savePlan({ household: app.plan.household || hh, days, selected: value && !String(value).startsWith('cart:') ? [...on, value] : on });
@@ -633,7 +634,7 @@ export async function setDayMeal(start, dayName, slot, value) {
 }
 /** The plan for the week that starts on this Monday: the current plan or an upcoming week (or null). */
 export function planForWeek(start) {
-  return start === (app.plan.weekOf || isoMonday()) ? app.plan : app.weeks.find((w) => w.start === start) || null;
+  return start === (planWeekStart()) ? app.plan : app.weeks.find((w) => w.start === start) || null;
 }
 /** Every dish in one meal: the main, its side, then any extras. Values are recipe ids or "cart:<id>". */
 export const dishesIn = (day, slot) => [day?.[slot], day?.[slot + '_side'], ...(day?.[slot + '_more'] || [])].filter(Boolean);
@@ -658,7 +659,7 @@ async function editDay(start, dayName, fn, adding = '') {
   const blank = () => WEEKDAYS.map((d) => ({ day: d, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }));
   const put = (days) => { const list = (days?.length ? days : blank()).map((d) => ({ ...d })); let x = list.find((d) => d.day === dayName); if (!x) { x = { day: dayName, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }; list.push(x); } fn(x); return list; };
   const isRecipe = adding && !String(adding).startsWith('cart:');
-  if (start === (app.plan.weekOf || isoMonday())) {
+  if (start === (planWeekStart())) {
     const on = app.recipes.filter((r) => r.active).map((r) => r.id);
     await savePlan({ household: app.plan.household || hh, days: put(app.plan.days), selected: isRecipe ? [...on, adding] : on });
   } else {
@@ -669,7 +670,7 @@ async function editDay(start, dayName, fn, adding = '') {
 /** Where a project list sits on the plan: [{ start, day, slot, date }]. */
 export function cartSpots(cartId) {
   const v = 'cart:' + cartId, out = [];
-  const weeks = [{ start: app.plan.weekOf || isoMonday(), days: app.plan.days || [] }, ...app.weeks.filter((w) => w.start !== (app.plan.weekOf || isoMonday()))];
+  const weeks = [{ start: planWeekStart(), days: app.plan.days || [] }, ...app.weeks.filter((w) => w.start !== (planWeekStart()))];
   for (const w of weeks) for (const d of w.days || []) for (const s of ['breakfast', 'lunch', 'dinner', 'snack']) {
     if (dishesIn(d, s).includes(v)) { const k = WEEKDAYS.indexOf(d.day); const dt = new Date(w.start + 'T12:00'); dt.setDate(dt.getDate() + Math.max(0, k)); out.push({ start: w.start, day: d.day, slot: s, date: dt }); }
   }

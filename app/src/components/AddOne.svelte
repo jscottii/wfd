@@ -1,6 +1,6 @@
 <script>
   // Put one recipe on one day of this week, without planning the whole week.
-  import { app, addToWeek, recipeById, toast, suggestMeal, suggestionsFor } from '../lib/db.svelte.js';
+  import { planWeekStart, app, addToWeek, recipeById, toast, suggestMeal, suggestionsFor } from '../lib/db.svelte.js';
   // suggest: instead of changing the week, suggest it for that day and meal; the rest of the house can upvote it
   let { r, suggest = false, onclose } = $props();
   const SLOTS = [['breakfast', '🍳 Breakfast'], ['lunch', '🥪 Lunch'], ['dinner', '🍽️ Dinner']];
@@ -8,7 +8,7 @@
   const when = /breakfast/i.test(r.when || '') ? 'breakfast' : 'dinner';
   let slot = $state(when), busy = $state(-1);
   // dates for this plan's week (or this week), and which days are already past
-  const start = (() => { const w = app.plan.weekOf; if (w) { const [y, m, d] = w.split('-').map(Number); return new Date(y, m - 1, d, 12); } const x = new Date(); if ([0, 6].includes(x.getDay())) x.setDate(x.getDate() + 2); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; })();
+  const start = (() => { const [y, m, d] = planWeekStart().split('-').map(Number); return new Date(y, m - 1, d, 12); })();
   const dateOf = (i) => { const d = new Date(start); d.setDate(d.getDate() + i); return d; };
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const days = (app.plan.days?.length ? app.plan.days.map((d) => d.day) : DAYS);

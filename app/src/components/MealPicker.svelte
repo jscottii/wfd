@@ -141,7 +141,7 @@
 
 <div class="picker">
   <!-- the summary: picks left (or extra), cost, budget and how well the picks share ingredients. Stays at the top while you scroll. -->
-  <div class="progress" class:done={total && !left} class:warn={over > 0}>
+  <div class="progress" class:stick={mode === 'mine' && browse} class:done={total && !left} class:warn={over > 0}>
     <div class="spread"><b>{!total ? 'Pick your meals' : left ? `${left} more recipe${left === 1 ? '' : 's'} to pick` : extra ? `All picked, plus ${extra} extra` : 'All picked! 🎉'}</b><span class="small">{Math.min(total, total - left)} of {total}{extra ? ` +${extra}` : ''}</span></div>
     <div class="bar"><span style:width="{total ? Math.round(((total - left) / total) * 100) : 0}%"></span></div>
     {#if kinds.length > 1}<div class="small" style="margin-top:4px">{kinds.map(([k, , label]) => `${label}: ${pickedOf[k]}/${need[k]}`).join(' · ')}</div>{/if}
@@ -239,7 +239,8 @@
 
 <style>
   .picker { margin-top: 10px; }
-  .progress { position: sticky; top: 52px; z-index: 6; background: var(--card, #fff); border: 1.5px solid var(--accent); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); font-size: 16px; }
+  .progress.stick { position: sticky; top: 52px; z-index: 6; }
+  .progress { scroll-margin-top: 64px; background: var(--card, #fff); border: 1.5px solid var(--accent); border-radius: 14px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(0, 0, 0, .08); font-size: 16px; }
   .progress.done { border-color: var(--good, #2e7d32); }
   .bar { height: 8px; border-radius: 4px; background: var(--line, #e5e7eb); overflow: hidden; margin-top: 6px; }
   .bar span { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width .3s; }

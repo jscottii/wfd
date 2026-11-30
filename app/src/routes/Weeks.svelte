@@ -1,7 +1,7 @@
 <script>
   import OrderBar from '../components/OrderBar.svelte';
   import { untrack } from 'svelte';
-  import { app, need, saveWeek, deleteWeek, startUpcoming, toast, owned } from '../lib/db.svelte.js';
+  import { planWeekStart, app, need, saveWeek, deleteWeek, startUpcoming, toast, owned } from '../lib/db.svelte.js';
   import { onDestroy } from 'svelte';
   import { neededUnits, autoFillPlan } from '../lib/planner.js';
   import { covers } from '../lib/pantry.js';
@@ -15,7 +15,7 @@
   const monday = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
   const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); const x = new Date(y, m - 1, d, 12); x.setDate(x.getDate() + n); return iso(x); };
   const nice = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
-  const thisWeek = app.plan.weekOf || iso(monday());
+  const thisWeek = planWeekStart();
 
   let weeks = $state(structuredClone($state.snapshot(app.weeks)));
   let open = $state({}), busy = $state(''), err = $state(''), saved = $state(''), finding = $state('');

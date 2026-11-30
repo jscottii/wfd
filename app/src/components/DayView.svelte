@@ -1,6 +1,6 @@
 <script>
   // One day's meals, from the calendar. Swipe left for the next day, right for the day before (or use the arrows).
-  import { app, recipeById, setDayMeal, addDish, removeDish, dishesIn, toast } from '../lib/db.svelte.js';
+  import { planWeekStart, app, recipeById, setDayMeal, addDish, removeDish, dishesIn, toast } from '../lib/db.svelte.js';
   import RecipePicker from './RecipePicker.svelte';
   import { ui, openCart } from '../lib/ui.svelte.js';
   import { swipe } from '../lib/swipe.js';
@@ -17,7 +17,7 @@
   const shift = (n) => { const d = parse(cur); d.setDate(d.getDate() + n); cur = iso(d); };
   let info = $derived.by(() => {
     const d = parse(cur), start = mondayOf(d), name = DAYN[(d.getDay() + 6) % 7];
-    const plan = start === (app.plan.weekOf || thisMon) ? app.plan : app.weeks.find((w) => w.start === start);   // the current plan belongs to its own week
+    const plan = start === planWeekStart() ? app.plan : app.weeks.find((w) => w.start === start);   // the current plan belongs to its own week
     const day = plan?.days?.find((x) => x.day === name) || null;
     const meals = ['breakfast', 'lunch', 'dinner', 'snack'].map((m) => {
       const v = day?.[m] || '';
@@ -102,7 +102,7 @@
   {/if}
   {#if adding}<RecipePicker title={`Add a dish to ${info.name} ${adding}`} exclude={info.meals.find((x) => x.m === adding)?.all || []} carts onpick={addIt} onclose={() => (adding = '')} />{/if}
   <p class="small muted" style="text-align:center;margin:8px 0">Swipe left or right for the next or previous day.</p>
-  <button class="ghost" style="width:100%" onclick={() => onweek(info.start, info.start === (app.plan.weekOf || thisMon))}>✏️ {info.planned ? 'Change' : 'Plan'} the week of {parse(info.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</button>
+  <button class="ghost" style="width:100%" onclick={() => onweek(info.start, info.start === planWeekStart())}>✏️ {info.planned ? 'Change' : 'Plan'} the week of {parse(info.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</button>
 </div>
 
 <style>

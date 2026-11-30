@@ -5,6 +5,10 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.40.4 - Nov 29, 2026
+- Fixed: after "Pick for me", the summary box no longer floats over the page and slides around before settling. It only stays pinned while you're browsing recipes to pick your own. From the WFD button, the page jumps straight to your picks once they're ready.
+- The dates on Plan now match the week you're planning. From Saturday on, that's next week, so on a Sunday the days read Mon 30 to Fri 4 instead of last week's dates. The calendar and "Add to a day" use the same week.
+
 ## 1.40.3 - Nov 29, 2026
 - The update bar at the top is see-through now, so it doesn't cover as much.
 - One tap on Update is enough. It waits for the new version to finish loading, then reopens the app.

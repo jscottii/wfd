@@ -1,5 +1,5 @@
 <script>
-  import { app } from '../lib/db.svelte.js';
+  import { planWeekStart, app } from '../lib/db.svelte.js';
   // the next 6 weeks as a box calendar: each day shows what's planned; empty weeks get a +
   // onday(iso): open one day's meals
   let { onpick, onthis, onclose, onday } = $props();
@@ -12,7 +12,7 @@
   let rows = $derived(Array.from({ length: 6 }, (_, w) => {
     const start = new Date(mon); start.setDate(mon.getDate() + w * 7);
     const s = iso(start);
-    const cur = app.plan.weekOf || iso(mon);   // the current plan belongs to the week it was made for
+    const cur = planWeekStart();   // the current plan belongs to the week it was made for
     const plan = s === cur ? (app.plan.days?.some((d) => d.lunch || d.dinner || d.breakfast) ? app.plan : null) : app.weeks.find((x) => x.start === s);
     const cells = DAYN.map((name, i) => {
       const d = new Date(start); d.setDate(start.getDate() + i);
@@ -40,7 +40,7 @@
     {:else}
       <div class="cal-week empty">
         {#each r.cells as c}<button class="cal-day" class:today={c.iso === todayIso} onclick={() => onday(c.iso)} aria-label="{c.month} {c.date}"><b>{c.date === 1 || c === r.cells[0] ? `${c.month} ${c.date}` : c.date}</b></button>{/each}
-        <button class="cal-add" onclick={() => (r.start === (app.plan.weekOf || iso(mon)) ? onthis() : onpick(r.start))} aria-label="Plan week of {r.cells[0].month} {r.cells[0].date}">＋ Plan this week</button>
+        <button class="cal-add" onclick={() => (r.start === (planWeekStart()) ? onthis() : onpick(r.start))} aria-label="Plan week of {r.cells[0].month} {r.cells[0].date}">＋ Plan this week</button>
       </div>
     {/if}
   {/each}
