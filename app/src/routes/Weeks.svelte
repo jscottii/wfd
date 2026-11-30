@@ -83,9 +83,9 @@
   async function order(how, title, lines) {
     err = ''; busy = title + how;
     try {
-      if (how === 'instacart') { const r = await orderInstacart(title, lines); if (r.test) toast('Opened Instacart’s test site — use a live key for real orders'); }
+      if (how === 'instacart') { const r = await orderInstacart(title, lines); if (r.test) toast('Opened Instacart’s test site. Use a live key for real orders'); }
       else if (how === 'amazon') orderAmazon(lines);
-      else if (how === 'walmart' || how === 'safeway') { await copyAndOpen(title, lines, STORES_LINKS[how]); toast('✓ List copied — paste it into the store’s search'); }
+      else if (how === 'walmart' || how === 'safeway') { await copyAndOpen(title, lines, STORES_LINKS[how]); toast('✓ List copied. Paste it into the store’s search'); }
       else if ((await shareList(title, lines)) === 'copied') toast('✓ List copied');
     } catch (e) { err = e.message; }
     busy = '';
@@ -106,7 +106,7 @@
     {#each [...new Set(sum.lines.map((l) => l.cat))] as cat}
       <p class="small muted" style="margin:8px 0 2px">{cat}</p>
       {#each sum.lines.filter((l) => l.cat === cat) as l}
-        <div class="small" style:opacity={sum.have.includes(l) ? 0.45 : 1} style:text-decoration={sum.have.includes(l) ? 'line-through' : ''}>☐ {l.name}{l.qty ? ` — ${l.qty}` : ''}{l.count > 1 ? ` · buy ${l.count}` : ''}</div>
+        <div class="small" style:opacity={sum.have.includes(l) ? 0.45 : 1} style:text-decoration={sum.have.includes(l) ? 'line-through' : ''}>☐ {l.name}{l.qty ? ` - ${l.qty}` : ''}{l.count > 1 ? ` · buy ${l.count}` : ''}</div>
       {/each}
     {/each}
   </details>

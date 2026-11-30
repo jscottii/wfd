@@ -1,6 +1,6 @@
 <script>
   // One day's meals, from the calendar. Swipe left for the next day, right for the day before (or use the arrows).
-  import { app, recipeById } from '../lib/db.svelte.js';
+  import { app, recipeById, setDayMeal, toast } from '../lib/db.svelte.js';
   import { ui, openCart } from '../lib/ui.svelte.js';
   import { swipe } from '../lib/swipe.js';
   import Dish from './Dish.svelte';
@@ -27,6 +27,21 @@
   });
   const label = (d) => d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
   const today = iso(new Date());
+  // change one meal right here
+  let editing = $state(''), q = $state(''), busy = $state(false);
+  let choices = $derived.by(() => {
+    if (!editing) return [];
+    const bf = editing === 'breakfast', t = q.trim().toLowerCase();
+    const fits = (r) => (bf ? /breakfast/i.test(r.when || '') : !/breakfast/i.test(r.when || '')) && (!t || r.title.toLowerCase().includes(t));
+    const list = app.recipes.filter(fits);
+    return [...list.filter((r) => r.active), ...list.filter((r) => !r.active)].slice(0, 40);
+  });
+  async function setMeal(value) {
+    busy = true;
+    try { await setDayMeal(info.start, info.name, editing, value); toast(value ? `✓ ${info.name} ${editing} changed` : `✓ ${info.name} ${editing} cleared`); editing = ''; q = ''; }
+    catch (e) { toast(e.message); }
+    busy = false;
+  }
 </script>
 
 <div class="card nocollapse dayv">
@@ -46,7 +61,7 @@
     {/if}
     {#each info.meals as x (x.m)}
       <div class="dmeal">
-        <span class="small muted dm">{x.m[0].toUpperCase() + x.m.slice(1)}</span>
+        <div class="spread"><span class="small muted dm">{x.m[0].toUpperCase() + x.m.slice(1)}</span><button class="quiet small" onclick={() => { editing = x.m; q = ''; }}>{x.r || x.cart ? 'Change' : '＋ Add'}</button></div>
         {#if x.r}
           <button class="drow" onclick={() => (ui.preview = { r: x.r })}>
             <Dish r={x.r} size={64} round={12} open={false} />
@@ -60,11 +75,26 @@
       </div>
     {/each}
   </div>
+  {#if editing}
+    <div class="sheet-back" role="presentation" onclick={() => (editing = '')}></div>
+    <div class="sheet dsheet" role="dialog" aria-label="Choose {editing}">
+      <div class="spread"><h3 style="margin:0">{info.name} · {editing}</h3><button class="quiet" aria-label="Close" onclick={() => (editing = '')}>✕</button></div>
+      <input type="search" bind:value={q} placeholder="Search your recipes" style="margin:8px 0" />
+      {#each choices as r (r.id)}
+        <button class="sheet-row" disabled={busy} onclick={() => setMeal(r.id)}><Dish {r} size={40} round={8} open={false} /><span class="grow"><b>{r.title}</b>{#if r.active}<br><span class="small muted">In this week's picks</span>{/if}</span></button>
+      {/each}
+      {#each app.carts as c (c.id)}
+        <button class="sheet-row" disabled={busy} onclick={() => setMeal('cart:' + c.id)}><span style="font-size:24px">🛍️</span><span class="grow"><b>{c.name}</b><br><span class="small muted">Project list</span></span></button>
+      {/each}
+      <button class="sheet-row" disabled={busy} onclick={() => setMeal('')}><span style="font-size:24px">🍴</span><span class="grow"><b>Eating out / nothing</b></span></button>
+    </div>
+  {/if}
   <p class="small muted" style="text-align:center;margin:8px 0">Swipe left or right for the next or previous day.</p>
   <button class="ghost" style="width:100%" onclick={() => onweek(info.start, info.start === (app.plan.weekOf || thisMon))}>✏️ {info.planned ? 'Change' : 'Plan'} the week of {parse(info.start).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</button>
 </div>
 
 <style>
+  .dsheet { max-height: 75vh; overflow: auto; width: min(460px, calc(100vw - 24px)); }
   .dhead { display: flex; align-items: center; gap: 8px; margin: 8px 0 12px; }
   .arrow { font-size: 26px; padding: 4px 14px; line-height: 1; }
   .dbody { min-height: 220px; }

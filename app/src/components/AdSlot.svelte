@@ -10,7 +10,7 @@
   const preview = $derived(!live && !app.plus && !!app.settings.adPreview && app.isAdmin);
   const SAMPLES = {
     banner: { brand: 'FreshCo Market', head: '20% off produce this week', cta: 'Shop deals', art: '🥬🍅🥕' },
-    native: { brand: 'Sponsored · Kitchen Pro', head: 'Sheet pans that never warp — 3-pack $24', cta: 'See it', art: '🍳' },
+    native: { brand: 'Sponsored · Kitchen Pro', head: 'Sheet pans that never warp, 3-pack $24', cta: 'See it', art: '🍳' },
     rect: { brand: 'Sponsored · MealBox', head: 'First box of meal kits, 50% off', sub: 'Chef-designed dinners delivered weekly', cta: 'Claim offer', art: '📦🥗' },
   };
   const ad = $derived(SAMPLES[format] || SAMPLES.banner);

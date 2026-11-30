@@ -121,7 +121,7 @@ function setPrice(row) {
 }
 
 /* ---------------- auth ---------------- */
-const authMsg = (m) => /invalid login/i.test(m) ? 'Wrong email or password.' : /already registered|already exists/i.test(m) ? 'That email already has an account — use Sign in.' : m;
+const authMsg = (m) => /invalid login/i.test(m) ? 'Wrong email or password.' : /already registered|already exists/i.test(m) ? 'That email already has an account. Use Sign in.' : m;
 export async function signIn(email, password) {
   const { error } = await sb.auth.signInWithPassword({ email: email.trim(), password });
   if (error) throw new Error(authMsg(error.message));
@@ -611,6 +611,24 @@ export async function toggleVote(rid) {
     all[wk] = w; cur.votes = all; return cur;
   });
   track(on ? 'meal_vote' : 'meal_unvote', {});
+}
+/** Set one meal on one day of any week: this week's plan or an upcoming week. value is a recipe id, "cart:<id>" or "" (nothing). */
+export async function setDayMeal(start, dayName, slot, value) {
+  const thisMon = isoMonday();
+  const hh = Number(app.plan.household) || Number(app.settings.householdSize) || 3;
+  const blank = () => WEEKDAYS.map((d) => ({ day: d, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }));
+  const put = (days) => { const list = (days?.length ? days : blank()).map((d) => ({ ...d })); let x = list.find((d) => d.day === dayName); if (!x) { x = { day: dayName, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }; list.push(x); } x[slot] = value; delete x[slot + '_side']; return list; };
+  if (start === (app.plan.weekOf || thisMon)) {
+    const days = put(app.plan.days);
+    const on = app.recipes.filter((r) => r.active).map((r) => r.id);
+    await savePlan({ household: app.plan.household || hh, days, selected: value && !String(value).startsWith('cart:') ? [...on, value] : on });
+  } else {
+    const wk = app.weeks.find((w) => w.start === start) || { start, household: hh, days: [], selected: [] };
+    const days = put(wk.days);
+    const selected = [...new Set([...(wk.selected || []), ...(value && !String(value).startsWith('cart:') ? [value] : [])])];
+    await saveWeek({ ...wk, days, selected });
+  }
+  track('day_meal_set', { slot });
 }
 // ── suggestions: someone in the house suggests a meal for a day and meal of the week; others upvote it ──
 /** This week's suggestions: [{ id, rid, day, slot, by: { id, name }, votes: [{ id, name }], at }] */

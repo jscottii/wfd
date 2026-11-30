@@ -50,14 +50,14 @@
     try {
       const g = await geocode(addr);   // make sure we can find it on the map
       await saveSettings({ homeAddress: addr.trim(), homeSet: true });
-      if (g.approx) homeNote = `Your street isn't on the map yet, so distances use ${g.near || 'your town'} — close enough to find stores. `;
+      if (g.approx) homeNote = `Your street isn't on the map yet, so distances use ${g.near || 'your town'}, close enough to find stores. `;
       // the grocery chains around you become your stores
       try {
         const near = (await findLocalChains(addr, app.stores, Number(app.settings.storeRadius) || 25)).filter((b) => !b.known).slice(0, 6);
         if (near.length) { await addLocalStores(near); homeNote += `Added ${near.map((b) => b.brand).join(', ')} near you.`; }
       } catch { /* the store map can be busy; stores can be added later in More → Stores */ }
       if (app.settings.onboarded || homeNote) { homeBusy = ''; step = 'homedone'; } else { homeBusy = ''; step = 'pick'; }
-    } catch (e) { err = 'We couldn’t find that address or its town — check the city and ZIP.'; homeBusy = ''; }
+    } catch (e) { err = 'We couldn’t find that address or its town. Check the city and ZIP.'; homeBusy = ''; }
   }
   // name the household first, so invites and the household switcher say whose kitchen it is
   let hhName = $state(''), nameBusy = $state(false);

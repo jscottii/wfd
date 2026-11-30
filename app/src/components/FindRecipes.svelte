@@ -10,7 +10,7 @@
   import { correct, learn, loadIngredients } from '../lib/fuzzy.js';
   learn([...app.items.map((i) => i.name), ...app.recipes.map((r) => r.title)]); loadIngredients();
   let fixedQ = $state(''), exact = false;   // the corrected search, when typos were fixed
-  const warnFor = (r) => { const c = conflicts(r, prefsOf(app.settings)); return c.any ? ` — heads up: ${conflictText(c)}` : ''; };
+  const warnFor = (r) => { const c = conflicts(r, prefsOf(app.settings)); return c.any ? ` · heads up: ${conflictText(c)}` : ''; };
   // onadd(recipe) — called for each recipe added (e.g. to drop it into a week); onbm — open the Bare Minimum weeks
   let { onadd = null, onbm = null, onclose = null, initial = '' } = $props();
 

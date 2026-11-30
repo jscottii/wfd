@@ -53,7 +53,7 @@
     try {
       if (how === 'instacart') await orderInstacart(title, lines);
       else if (how === 'amazon') orderAmazon(lines);
-      else if (how === 'walmart' || how === 'safeway') { await copyAndOpen(title, lines, STORES_LINKS[how]); toast('✓ List copied — paste it into the store’s search'); }
+      else if (how === 'walmart' || how === 'safeway') { await copyAndOpen(title, lines, STORES_LINKS[how]); toast('✓ List copied. Paste it into the store’s search'); }
       else if ((await shareList(title, lines)) === 'copied') toast('✓ List copied');
     } catch (x) { err = x.message; }
     busy = '';
@@ -66,7 +66,7 @@
   {#if !openId || !cart}
     <form class="card" onsubmit={make}>
       <h3>Name your project list</h3>
-      <p class="small muted" style="margin-top:0">A birthday dinner, Thanksgiving, chili for youth group — separate from your weekly plan, with its own list and total.</p>
+      <p class="small muted" style="margin-top:0">A birthday dinner, Thanksgiving, chili for youth group. Separate from your weekly plan, with its own list and total.</p>
       <label class="f">Name<input bind:value={newName} placeholder="e.g. Friday chili for youth group" required /></label>
       <div class="grid2">
         <label class="f">How many people?<input type="number" min="1" bind:value={newPeople} placeholder="e.g. 40" /></label>
@@ -125,7 +125,7 @@
       {#if cart.lines.some((l) => !l.done)}
         <OrderBar title={`WFD · ${cart.name}`} lines={orderLines(cart.lines.filter((l) => !l.done))} {go} />
       {/if}
-      <div class="row" style="margin-top:12px"><button class="quiet" onclick={done}>Finished — archive this cart</button></div>
+      <div class="row" style="margin-top:12px"><button class="quiet" onclick={done}>Finished, archive this cart</button></div>
     </div>
   {/if}
 </div>

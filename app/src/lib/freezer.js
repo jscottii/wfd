@@ -14,7 +14,7 @@ const HOW = {
   bag: { pack: 'Cool completely, ladle into gallon freezer bags, squeeze out the air and freeze them flat on a sheet pan, then stand them up like files.', reheat: 'Thaw overnight in the fridge (or set the bag in cold water), then warm on the stove until steaming.', need: 'gallon freezer bag' },
   tray: { pack: 'Freeze pieces in one layer on a lined sheet pan for 1–2 hours, then move them into a freezer bag so they don’t stick together.', reheat: 'Reheat from frozen: microwave 1–2 min, or 350°F oven/toaster oven 10–15 min.', need: 'gallon freezer bag' },
   container: { pack: 'Cool completely, then portion into freezer-safe containers, leaving ½ inch at the top for expansion.', reheat: 'Thaw overnight in the fridge, then reheat covered until steaming (165°F).', need: 'freezer container' },
-  no: { pack: 'This one doesn’t freeze well — keep it in the fridge and eat it this week.', reheat: '', need: '' },
+  no: { pack: 'This one doesn’t freeze well. Keep it in the fridge and eat it this week.', reheat: '', need: '' },
 };
 /** Freezer plan for a recipe: { kind, packs, perPack, pack, reheat, need, label } */
 export function freezerPlan(r, portions, perMeal) {

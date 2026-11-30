@@ -63,7 +63,7 @@
       const left = st.items.filter((it) => !itemById(it.id)?.have);
       if (!left.length) return;
       lines.push('', `${byId[st.id]?.short || st.name}:`);
-      left.forEach((it) => lines.push(`☐ ${it.name}${itemById(it.id)?.qty ? ' — ' + itemById(it.id).qty : ''}`));
+      left.forEach((it) => lines.push(`☐ ${it.name}${itemById(it.id)?.qty ? ' - ' + itemById(it.id).qty : ''}`));
     });
     try { if ((await shareText('Shopping list', lines.join('\n'))) === 'copied') toast('✓ List copied'); } catch (e) { toast(e.message); }
   }
@@ -202,7 +202,7 @@
   {/if}
 
   {#if fromPantry.length}
-    <div class="card"><h3>🥫 Skipping — already in your pantry ({fromPantry.length})</h3>
+    <div class="card"><h3>🥫 Skipping, already in your pantry ({fromPantry.length})</h3>
       {#each fromPantry as b}<div class="list-row"><span>{b.name}</span><button class="quiet" onclick={() => buyAnyway(b)}>Buy anyway</button></div>{/each}
       <p class="small muted" style="margin-bottom:0">Running low? "Buy anyway" marks it low in your pantry and adds it back to the trip.</p>
     </div>

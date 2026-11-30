@@ -127,7 +127,7 @@
       {#each app.carts as c (c.id)}
         <button class="sheet-row" class:on={ui.cart === c.id} onclick={() => { openCart(c.id); go('trip'); }}><span>📋</span><span class="grow"><b>{c.name}</b><br><span class="small muted">{c.people ? `${c.people} people` : 'Project list'}{c.event_date ? ` · ${c.event_date}` : ''}</span></span></button>
       {/each}
-      <button class="sheet-row" onclick={() => { openCart('new'); go('trip'); }}><span>＋</span><span class="grow"><b>New project list</b><br><span class="small muted">A party, an event, one-off meal — give it a title</span></span></button>
+      <button class="sheet-row" onclick={() => { openCart('new'); go('trip'); }}><span>＋</span><span class="grow"><b>New project list</b><br><span class="small muted">A party, an event, one-off meal. Give it a title</span></span></button>
     </div>
   {/if}
   {#if ui.receipt}
@@ -160,4 +160,4 @@
 {#if (showNew || showAllNew) && app.ready && app.session && !showOnboard && !showWelcome}<WhatsNew all={showAllNew} onclose={() => { showNew = false; showAllNew = false; }} />{/if}
 {#if showWelcome}<Welcome onclose={() => { showWelcome = false; welcomeDone = true; }} />{/if}
 {#if showOnboard && !showWelcome}<Onboarding {go} onclose={() => { showOnboard = false; onboardDismissed = true; }} />{/if}
-{#if app.toast}<div class="toast">{app.toast}</div>{/if}
+{#if app.toast}<div class="toast" role="status" aria-live="polite">{app.toast}</div>{/if}

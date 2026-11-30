@@ -17,7 +17,7 @@ export function listText(title, lines) {
   let cat = '';
   lines.forEach((l) => {
     if (l.cat !== cat) { cat = l.cat; out.push('', cat + ':'); }
-    out.push(`☐ ${l.name}${l.qty ? ' — ' + l.qty : ''}${l.count > 1 ? ` · buy ${l.count}` : ''}`);
+    out.push(`☐ ${l.name}${l.qty ? ' - ' + l.qty : ''}${l.count > 1 ? ` · buy ${l.count}` : ''}`);
   });
   return out.join('\n');
 }
@@ -26,7 +26,7 @@ const open = (url) => window.open(url, '_blank', 'noopener');
 
 /** Instacart: a shopping-list page where you pick the store (Costco same-day, Safeway, Sprouts…), then check out. */
 export async function orderInstacart(title, lines) {
-  const r = await callProxy({ action: 'instacart-list', title, items: lines.map((l) => ({ name: l.search, quantity: l.count, unit: 'each', display: `${l.name}${l.qty ? ' — ' + l.qty : ''}` })) });
+  const r = await callProxy({ action: 'instacart-list', title, items: lines.map((l) => ({ name: l.search, quantity: l.count, unit: 'each', display: `${l.name}${l.qty ? ' - ' + l.qty : ''}` })) });
   if (!r?.url) throw new Error(r?.error || "Instacart didn't return a link.");
   const store = app.settings.instacartStore;   // open straight at your usual store (Costco same-day, Safeway…)
   open(store?.key ? r.url + (r.url.includes('?') ? '&' : '?') + 'retailer_key=' + encodeURIComponent(store.key) : r.url);

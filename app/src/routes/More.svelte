@@ -69,14 +69,14 @@
     try { await saveSettings({ homeAddress: s.homeAddress, mpg: +s.mpg, gasPrice: +s.gasPrice, timeValue: +s.timeValue, timeValueSet: !!s.timeValueSet, stopMinutes: +s.stopMinutes, maxStores: +s.maxStores,
       costcoMember: !!s.costcoMember, costcoMode: s.costcoMode, householdSize: +s.householdSize, audience: s.audience || 'household', units: s.units || 'imperial', storeRadius: +s.storeRadius || 25, nearestStores: !!s.nearestStores, serpMonthlyLimit: +s.serpMonthlyLimit });
       await setHouseholdSize(+s.householdSize);
-      trip.result = null; toast('✓ Settings saved — plan, recipe amounts and shopping list updated');
+      trip.result = null; toast('✓ Settings saved. Plan, recipe amounts and shopping list updated');
       if (moved) { tab = 'stores'; findLocal(); } }
     catch (e) { toast(e.message); }
     saving = false;
   }
   async function keyTest() {
     keyBusy = true; keyMsg = null;
-    try { if (key.trim()) await saveSerpKey(key); const r = await testSerpKey(); keyMsg = r.ok ? { ok: true, text: `Key works — ${r.plan} plan${r.left != null ? `, ${r.left} searches left` : ''}.` } : { ok: false, text: r.error }; if (r.ok) key = ''; }
+    try { if (key.trim()) await saveSerpKey(key); const r = await testSerpKey(); keyMsg = r.ok ? { ok: true, text: `Key works: ${r.plan} plan${r.left != null ? `, ${r.left} searches left` : ''}.` } : { ok: false, text: r.error }; if (r.ok) key = ''; }
     catch (e) { keyMsg = { ok: false, text: e.message }; }
     keyBusy = false;
   }
@@ -162,7 +162,7 @@
       <button type="button" class="ghost" style="width:100%;margin:0 0 12px" onclick={() => (redoWelcome = true)}>✨ Retake the welcome questions</button>
       {#if !listOnly()}<label class="f">How much detail<select bind:value={s.audience} onchange={() => { saveSettings({ audience: s.audience }); toast(s.audience === "group" ? "✓ Showing all the details" : "✓ Simplified view"); }}><option value="household">Simplified</option><option value="group">Give me all the details</option></select></label>
       <p class="small muted" style="margin:-4px 0 8px">Simplified keeps screens short. All the details adds full prep steps, bigger batches and more numbers: handy when cooking for a crowd.</p>{/if}
-      <label class="f">Show pantry amounts in<select bind:value={s.units}><option value="imperial">Imperial — lb, oz, cups</option><option value="metric">Metric — kg, g, L</option><option value="relative">Roughly — plenty, some, low, out</option></select></label>
+      <label class="f">Show pantry amounts in<select bind:value={s.units}><option value="imperial">Imperial (lb, oz, cups)</option><option value="metric">Metric (kg, g, L)</option><option value="relative">Roughly (plenty, some, low, out)</option></select></label>
       <label class="f">Home address (where shopping trips usually start)<input bind:value={s.homeAddress} /></label>
       <label class="row small" style="gap:6px;margin:-4px 0 8px"><input type="checkbox" checked={!!app.settings.returnHome} onchange={(e) => saveSettings({ returnHome: e.currentTarget.checked })} /> Plan trips as round trips (drive back home at the end)</label>
       <label class="f">Store range: shop at stores within <b>{s.storeRadius || 25} miles</b><input type="range" min="5" max="50" step="5" bind:value={s.storeRadius} /></label>
@@ -176,7 +176,7 @@
         <label class="f">Most stops per trip<input type="number" min="1" max="6" bind:value={s.maxStores} /></label>
         <label class="f">Car MPG<input type="number" bind:value={s.mpg} /></label>
         <label class="f">Gas $/gallon<input type="number" step="0.01" bind:value={s.gasPrice} /></label>
-        <label class="f">Value of your time ($/hour) <span class="small muted">— keep low to choose by grocery price</span><input type="number" bind:value={s.timeValue} oninput={() => (s.timeValueSet = true)} /></label>
+        <label class="f">Value of your time ($/hour) <span class="small muted">(keep it low to choose by grocery price)</span><input type="number" bind:value={s.timeValue} oninput={() => (s.timeValueSet = true)} /></label>
         <label class="f">Minutes per stop<input type="number" bind:value={s.stopMinutes} /></label>
         <label class="f">Store locations<select bind:value={s.nearestStores}><option value={true}>Nearest to where I start</option><option value={false}>Always the saved addresses</option></select></label>
       </div>
@@ -192,7 +192,7 @@
     <div class="card">
       <h3>⭐ WFD Plus</h3>
       {#if app.plus}
-        <p class="small">✅ You're a Plus member — no ads. Thank you!</p>
+        <p class="small">✅ You're a Plus member, so no ads. Thanks!</p>
         {#if STRIPE_PORTAL_LINK}<a class="btn ghost" href={STRIPE_PORTAL_LINK} target="_blank" rel="noopener">Manage subscription ↗</a>{/if}
       {:else}
         <p class="small">No ads, ever, and you support the app. {PLUS_PRICE}, cancel any time.</p>
@@ -203,7 +203,7 @@
 
     <div class="card">
       <h3>Delivery: Instacart, Costco & Walmart+</h3>
-      <p class="small">Tap <b>Instacart</b> on any shopping list and your items go straight into an Instacart cart. You sign in with your own Instacart account to check out — Costco same-day, Safeway, Sprouts and more are all there, and your Costco membership is linked inside Instacart.</p>
+      <p class="small">Tap <b>Instacart</b> on any shopping list and your items go straight into an Instacart cart. You sign in with your own Instacart account to check out: Costco same-day, Safeway, Sprouts and more are all there, and your Costco membership is linked inside Instacart.</p>
       <div class="row">
         <a class="btn ghost" href="https://www.instacart.com/login" target="_blank" rel="noopener">Sign in to Instacart ↗</a>
         <a class="btn ghost" href="https://sameday.costco.com/" target="_blank" rel="noopener">Costco same-day ↗</a>
@@ -218,7 +218,7 @@
         {#if icErr}<div class="err small">⚠️ {icErr}</div>{/if}
         {#if icStores}<div class="row" style="gap:4px;margin-top:6px">{#each icStores.slice(0, 30) as st}<button class="chip" class:on={app.settings.instacartStore?.key === st.key} onclick={() => { saveSettings({ instacartStore: { key: st.key, name: st.name } }); toast(`✓ Instacart will open at ${st.name}`); }}>{st.name}</button>{/each}</div>{/if}
       {/if}
-      {#if !app.hasInstacartKey}<p class="small muted">Instacart ordering is being switched on for the app — the button will work once it is.</p>{/if}
+      {#if !app.hasInstacartKey}<p class="small muted">Instacart ordering is being switched on for the app. The button will work once it is.</p>{/if}
     </div>
 
     <div class="card">
@@ -308,7 +308,7 @@
   </fieldset>
   <div class="card" id="contact" style="margin-top:16px">
     <h3>Contact us</h3>
-    <p class="small muted" style="margin-top:0">Questions, bugs or ideas — send them here.</p>
+    <p class="small muted" style="margin-top:0">Questions, bugs or ideas? Send them here.</p>
     <Feedback />
   </div>
 </div>

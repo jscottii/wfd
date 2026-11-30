@@ -101,7 +101,7 @@
       <label class="f">Ingredients (one per line)<textarea bind:value={editing.ingText}></textarea></label>
       <label class="f">Steps (one per line)<textarea bind:value={editing.stepsText}></textarea></label>
       <label class="f">Tip<input bind:value={editing.tip} /></label>
-      <p class="small" style="margin:10px 0 2px"><b>Nutrition per serving</b> <span class="muted">— leave blank to use the estimate{est?.ok ? ` (${est.kcal} cal, ${est.protein} g protein, ${est.carbs} g carbs, ${est.fat} g fat)` : ''}</span></p>
+      <p class="small" style="margin:10px 0 2px"><b>Nutrition per serving</b> <span class="muted">(leave blank to use the estimate{est?.ok ? ` (${est.kcal} cal, ${est.protein} g protein, ${est.carbs} g carbs, ${est.fat} g fat)` : ''}</span></p>
       <div class="grid4">
         <label class="f">Calories<input type="number" min="0" inputmode="numeric" bind:value={editing.nkcal} placeholder={est?.ok ? String(est.kcal) : ''} /></label>
         <label class="f">Protein (g)<input type="number" min="0" inputmode="numeric" bind:value={editing.nprotein} placeholder={est?.ok ? String(est.protein) : ''} /></label>

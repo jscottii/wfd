@@ -88,7 +88,7 @@
   {#if st && tab === 'ads'}
     <div class="card">
       <h3 style="margin-top:0">Ad slots</h3>
-      <label class="row small" style="gap:8px;cursor:pointer"><span class="switch"><input type="checkbox" checked={!!app.settings.adPreview} onchange={(e) => { saveSettings({ adPreview: e.currentTarget.checked }); toast(e.currentTarget.checked ? 'Ad previews on — only you see them' : 'Ad previews off'); }} /><span></span></span> Preview ad slots in the app (only admins see previews)</label>
+      <label class="row small" style="gap:8px;cursor:pointer"><span class="switch"><input type="checkbox" checked={!!app.settings.adPreview} onchange={(e) => { saveSettings({ adPreview: e.currentTarget.checked }); toast(e.currentTarget.checked ? 'Ad previews on. Only you see them' : 'Ad previews off'); }} /><span></span></span> Preview ad slots in the app (only admins see previews)</label>
       <p class="small muted" style="margin:6px 0 0">Slots: Plan, Shop, Pantry, Prep and Prep full screen (banners), Saved recipes (in-list), Find recipes (box). {app.plus ? '' : ''}Live ads start when AdSense IDs are added; numbers below include previews until then.</p>
     </div>
     <div class="tiles">
@@ -99,7 +99,7 @@
     <div class="card"><h3>Impressions per day</h3><DayBars data={st.ads_by_day} {days} label="impressions" /></div>
     <div class="card"><h3>By slot</h3>
       {#each st.ads_by_slot as s}<div class="list-row"><div class="grow"><b class="small">{s.k}</b></div><span class="small">{num(s.imp)} views · {num(s.clk)} clicks · {pct(s.clk, s.imp)}</span></div>
-      {:else}<p class="small muted">No ad views yet — switch on previews above to test.</p>{/each}
+      {:else}<p class="small muted">No ad views yet. Switch on previews above to test.</p>{/each}
     </div>
     <p class="small muted">Earnings and fill rate come from AdSense/AdMob once live; this shows what the app itself measures.</p>
   {/if}

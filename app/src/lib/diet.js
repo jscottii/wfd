@@ -89,7 +89,7 @@ export function conflicts(r, prefs = {}) {
     if (d === 'Kosher' && found('meat').length && found('dairy').length) why.push('meat with dairy');
     const amt = AMOUNT_RULES[d] && nut()?.ok ? AMOUNT_RULES[d](nut()) : '';
     if (d === 'Low-FODMAP') { const sw = found('fodmapSwap'); if (sw.length) swaps.push(...sw.map((w) => (/garlic/.test(w) ? 'garlic → garlic-infused oil' : 'onion → green onion tops (green part only)'))); }
-    if (d === 'Pregnancy-safe' && found('alcohol').length) notes.push(`Pregnancy: has ${short(found('alcohol'))} — fine when it simmers a while; leave it out if it's added at the end`);
+    if (d === 'Pregnancy-safe' && found('alcohol').length) notes.push(`Pregnancy: has ${short(found('alcohol'))}. Fine when it simmers a while; leave it out if it's added at the end`);
     if (why.length || amt) diets.push({ diet: d, why: [why.length ? short(why) : '', amt].filter(Boolean).join('; ') });
     else if (DIET_RULES[d]?.length || (AMOUNT_RULES[d] && nut()?.ok)) fits.push(d === 'Low-FODMAP' && swaps.length ? 'Low-FODMAP (with swaps)' : d);
     if ((d === 'Halal' || d === 'Kosher') && found('meat').length && !why.length) notes.push(`${d}: buy ${d.toLowerCase()} meat`);

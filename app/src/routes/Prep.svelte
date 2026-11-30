@@ -126,7 +126,7 @@
       // a cook-day plan only fits when you're making all of its recipes; otherwise go recipe by recipe
       if (g.mine.length < app.recipes.filter((r) => r.source === g.url).length) return;
       const items = [];
-      g.guide.sections.forEach((s, si) => s.kind === 'timeline' && s.items.forEach((it, ii) => items.push({ ...it, key: `t|${g.url}|${si}|${ii}`, text: `${it.label ? it.label + ' — ' : ''}${it.text}` })));
+      g.guide.sections.forEach((s, si) => s.kind === 'timeline' && s.items.forEach((it, ii) => items.push({ ...it, key: `t|${g.url}|${si}|${ii}`, text: `${it.label ? it.label + ': ' : ''}${it.text}` })));
       if (!items.length) return;
       const cooking = items.map((it, idx) => ({ text: it.text, idx })).filter((x) => !isPrepStep(x.text));
       const subs = items.map(() => []);
@@ -268,7 +268,7 @@
       const nTimers = Object.keys(timers).length;
       const leftTxt = big && serveDate ? ` · ${left(serveDate.getTime() - Date.now())}` : '';
       sendUpdate(idx >= steps.length - 1 && finished === nxt ? '✓ All done!' : `✓ ${finished.title}`,
-        nxt && nxt !== finished ? `Next: ${nxt.title}${nxt.mins ? ` (${fmtMins(nxt.mins, nxt.approx)})` : ''}${nTimers ? ` · ${nTimers} timer${nTimers === 1 ? '' : 's'} running` : ''}${leftTxt}` : 'Cook day finished — nice work.');
+        nxt && nxt !== finished ? `Next: ${nxt.title}${nxt.mins ? ` (${fmtMins(nxt.mins, nxt.approx)})` : ''}${nTimers ? ` · ${nTimers} timer${nTimers === 1 ? '' : 's'} running` : ''}${leftTxt}` : 'Cook day finished, nice work.');
     }
   }
   // iPhone app: keep a Live Activity (Lock Screen / Dynamic Island / Apple Watch) in step with where you are
@@ -307,7 +307,7 @@
     if (on) {
       const st = notifyStatus();
       if (st === 'needs-home-screen') { watchMsg = 'On iPhone, add WFD to your Home Screen first (Share → Add to Home Screen), then turn this on from there.'; return; }
-      if (!(await enableUpdates())) { watchMsg = 'Notifications are blocked — allow them for WFD in your phone or browser settings.'; return; }
+      if (!(await enableUpdates())) { watchMsg = 'Notifications are blocked. Allow them for WFD in your phone or browser settings.'; return; }
       sendUpdate('⌚ Updates on', 'You’ll get a note here each time you finish a step, and when timers go off.');
     }
     saveSettings({ watchUpdates: on }).catch(() => {});
@@ -413,7 +413,7 @@
     <div class="card">
       <h3>🔪 {g.name}</h3>
       <p class="small muted" style="margin:0 0 4px">{g.how}</p>
-      {#each g.items as it, ii}{@render box(`k|${g.key}|${ii}`, `<b>${esc(it.text)}</b>${it.cut ? ` — ${esc(it.cut)}` : ''} <span class="muted">· ${esc(it.recipe)}</span>${it.note ? `<br><span class="small">${esc(it.note)}</span>` : ''}${it.from ? ` <span class="pill">${it.from === 'steps' ? 'from the recipe' : 'usual prep'}</span>` : ''}`)}{/each}
+      {#each g.items as it, ii}{@render box(`k|${g.key}|${ii}`, `<b>${esc(it.text)}</b>${it.cut ? `: ${esc(it.cut)}` : ''} <span class="muted">· ${esc(it.recipe)}</span>${it.note ? `<br><span class="small">${esc(it.note)}</span>` : ''}${it.from ? ` <span class="pill">${it.from === 'steps' ? 'from the recipe' : 'usual prep'}</span>` : ''}`)}{/each}
     </div>
   {/each}
 {/snippet}
@@ -469,7 +469,7 @@
       <option value="home">🏠 {currentHousehold()?.name || 'Home'} list</option>
       {#each app.carts as c (c.id)}<option value={c.id}>📋 {c.name}{c.people ? ` (${c.people})` : ''}</option>{/each}
     </select>
-    {#if cart}<span class="muted"> — cooked once for {cart.people || '?'} people</span>{/if}
+    {#if cart}<span class="muted"> · cooked once for {cart.people || '?'} people</span>{/if}
   </p>
   {#if big && allRecipes.length}
     <details class="card team" open={!people.length || !!onlyWho}>
@@ -498,7 +498,7 @@
     {#if true}
       <details class="small freezer-pick" style="margin:0 0 8px" open={Object.values(freezeSel).some(Boolean)}>
         <summary>🧊 Make freezer meals {Object.values(freezeSel).filter(Boolean).length ? `(${Object.values(freezeSel).filter(Boolean).length})` : ''}</summary>
-        <p class="muted" style="margin:6px 0 4px">Cook extra and freeze it for later. Pick what to pack — Full meal prep adds a step for cooling, portioning, labeling and reheating.{#if prepStyle === 'single' && !big} Picking one switches you to Full meal prep.{/if}</p>
+        <p class="muted" style="margin:6px 0 4px">Cook extra and freeze it for later. Pick what to pack. Full meal prep adds a step for cooling, portioning, labeling and reheating.{#if prepStyle === 'single' && !big} Picking one switches you to Full meal prep.{/if}</p>
         <div class="row" style="gap:4px">{#each allRecipes as r}
           {#if canFreeze(r)}<button class="chip" class:on={freezeSel[r.id]} onclick={() => toggleFreeze(r.id)}>{freezeSel[r.id] ? '🧊 ' : ''}{shortTitle(r.title)}</button>
           {:else}<span class="chip" style="opacity:.5" title="Doesn't freeze well">{shortTitle(r.title)} · fridge only</span>{/if}
@@ -507,7 +507,7 @@
     {/if}
   {/if}
   {#if !recipes.length}
-    <p class="muted">{cart ? 'This list has no recipes yet — add some from the 🛒 cart.' : 'No recipes picked for this week yet.'}</p>
+    <p class="muted">{cart ? 'This list has no recipes yet. Add some from the 🛒 cart.' : 'No recipes picked for this week yet.'}</p>
     {#if !cart}<button onclick={() => go('plan')}>Plan the week</button>{/if}
   {:else}
     <div class="row" style="justify-content:space-between;margin-bottom:8px">
@@ -517,7 +517,7 @@
       </div>{:else}<span></span>{/if}
       {#if big && ready && !editSetup}<button class="quiet small" onclick={() => (editSetup = true)}>⚙ Kitchen & serving time</button>{/if}
       {#if mode === 'steps'}<button class="ghost small" onclick={enterFocus} title="Big buttons, nothing else on screen">⛶ Full screen</button>{/if}
-      <label class="row small" style="gap:6px;cursor:pointer" title="A note on your phone (and Apple Watch) each time you finish a step — and a live progress card on the iPhone Lock Screen in the app"><span class="switch"><input type="checkbox" checked={!!app.settings.watchUpdates} onchange={(e) => toggleWatch(e.currentTarget.checked)} /><span></span></span> ⌚ Phone & watch updates</label>
+      <label class="row small" style="gap:6px;cursor:pointer" title="A note on your phone (and Apple Watch) each time you finish a step, plus a live progress card on the iPhone Lock Screen in the app"><span class="switch"><input type="checkbox" checked={!!app.settings.watchUpdates} onchange={(e) => toggleWatch(e.currentTarget.checked)} /><span></span></span> ⌚ Phone & watch updates</label>
       {#if watchMsg}<p class="err small" style="flex-basis:100%;margin:4px 0 0">{watchMsg}</p>{/if}
       <label class="row small" style="gap:6px;cursor:pointer" title="Stops the screen from dimming while you cook">
         <span class="switch"><input type="checkbox" bind:checked={awake} /><span></span></span> Keep screen on
@@ -532,7 +532,7 @@
           <div class="stat"><b>{fmtMins(totalMins)}</b><span>hands-on + cooking</span></div>
           <div class="stat"><b>{gear.items.reduce((a, e) => a + (e.count || 1), 0)}</b><span>pans & tools</span></div>
         </div>
-        <div class="small" style="margin-top:8px">{#each recipes as r}<div>• <b>{shortTitle(r.title)}</b> — {por[r.id]?.portions || r.servings || '?'} portions = {times(kOf[r.id])}{r.servings ? ` (recipe serves ${r.servings})` : ''}</div>{/each}</div>
+        <div class="small" style="margin-top:8px">{#each recipes as r}<div>• <b>{shortTitle(r.title)}</b>: {por[r.id]?.portions || r.servings || '?'} portions = {times(kOf[r.id])}{r.servings ? ` (recipe serves ${r.servings})` : ''}</div>{/each}</div>
         <p class="small muted" style="margin:6px 0 0">Every amount in the steps below is already scaled for your group.</p>
         {#if ready && !editSetup}
           <p class="small" style="margin:8px 0 0">🍽 Serving at <b>{clock(serveDate)}</b> · start by <b>{starts[0] ? clock(starts[0]) : '—'}</b> · {KITCHENS.find((x) => x[0] === kitchen)?.[1] || ''} · {setup.ovens} oven{setup.ovens === 1 ? '' : 's'}, {setup.racks} pans each <button class="quiet" onclick={() => (editSetup = true)}>Change</button></p>
@@ -551,7 +551,7 @@
               <input class="inl" type="number" min="1" max="10" bind:value={form.ovens} style="width:3em" /> oven{Number(form.ovens) === 1 ? '' : 's'}, each fits
               <input class="inl" type="number" min="1" max="20" bind:value={form.racks} style="width:3em" /> sheet pans or baking dishes at once.
             </p>
-            <p class="small muted" style="margin:0">{form.kitchen === 'commercial' ? 'Commercial ovens usually fit 6–8 full sheet pans (or 2–4 hotel pans per deck).' : 'Most home ovens fit 2 pans (two racks); 3 if you have a third rack and rotate.'}{form.kitchen === 'both' ? ' Cook at home, chill fast, carry it cold, and reheat on site to 165°F — allow an extra 45 min.' : ''}</p>
+            <p class="small muted" style="margin:0">{form.kitchen === 'commercial' ? 'Commercial ovens usually fit 6–8 full sheet pans (or 2–4 hotel pans per deck).' : 'Most home ovens fit 2 pans (two racks); 3 if you have a third rack and rotate.'}{form.kitchen === 'both' ? ' Cook at home, chill fast, carry it cold, and reheat on site to 165°F. Allow an extra 45 min.' : ''}</p>
           {/if}
           <div class="row" style="margin-top:10px"><button onclick={saveSetup} disabled={!form.kitchen || !form.serveAt}>{ready ? 'Save' : 'Start cooking →'}</button>{#if editSetup}<button class="quiet" onclick={() => (editSetup = false)}>Cancel</button>{/if}</div>
         </div>
@@ -602,7 +602,7 @@
       {#if cur.kind === 'setup'}
         <div class="card">
           <p class="small" style="margin-top:0">Clear the counters and empty the dishwasher so you have somewhere to put dirty pans.</p>
-          {#if gear.temps.length}<p class="small"><b>🔥 Oven today:</b> {gear.temps.join(', ')} — preheat to the first one in your plan.</p>{/if}
+          {#if gear.temps.length}<p class="small"><b>🔥 Oven today:</b> {gear.temps.join(', ')}. Preheat to the first one in your plan.</p>{/if}
           <h3 style="margin-top:10px">🍳 Pans and appliances</h3>
           {#each gear.items as e}{@render box(`e|${e.name}`, `<b>${esc(e.name)}</b>${e.count > 1 ? ` ×${e.count}` : ''}${e.optional ? ' <span class="pill">optional</span>' : ''} <span class="muted">· ${esc(e.recipes.map(shortTitle).join(', '))}</span>`, true)}{/each}
           {@render box('e|basics', '<b>Cutting board, chef’s knife, measuring cups and spoons</b>', true)}
@@ -612,7 +612,7 @@
           {/each}
           {#each cur.before as s}
             <h3 style="margin-top:10px">{s.title}</h3>
-            <ul style="margin:0;padding-left:18px">{#each s.items as it}<li class="small" style="margin:4px 0">{#if it.label}<b>{it.label}</b> — {/if}{it.text}</li>{/each}</ul>
+            <ul style="margin:0;padding-left:18px">{#each s.items as it}<li class="small" style="margin:4px 0">{#if it.label}<b>{it.label}</b>: {/if}{it.text}</li>{/each}</ul>
           {/each}
         </div>
       {:else if cur.kind === 'knife'}
@@ -623,7 +623,7 @@
         <div class="card plan-step">{@render box(cur.key, esc(cur.text))}</div>
         {#if cur.knife}<h3 style="margin:14px 0 6px">🔪 What to cut</h3>{@render knifeList()}{/if}
         {#if cur.spices}<h3 style="margin:14px 0 6px">🥄 Measure the seasonings</h3>{@render spiceList()}{/if}
-        {#if cur.subs.length > 1}<p class="small muted">Working on {cur.subs.length} recipes at once — do these together.</p>{/if}
+        {#if cur.subs.length > 1}<p class="small muted">Working on {cur.subs.length} recipes at once. Do these together.</p>{/if}
         {#each cur.subs as e}{@render subBlock(e)}{/each}
       {:else if cur.kind === 'recipe'}
         {#each cur.subs as e}{@render subBlock(e)}{/each}
@@ -644,8 +644,8 @@
         <div class="card">
           <h3 style="margin-top:0">🔥 Holding until you serve</h3>
           <ul class="small" style="margin:0;padding-left:18px">
-            <li>Keep hot food at <b>140°F or hotter</b> — a 170–200°F oven, chafing dishes, or slow cookers on warm. Cover to stop it drying out.</li>
-            <li>Keep cold food at <b>40°F or colder</b> — on ice, or in the fridge until serving.</li>
+            <li>Keep hot food at <b>140°F or hotter</b>: a 170 to 200°F oven, chafing dishes, or slow cookers on warm. Cover to stop it drying out.</li>
+            <li>Keep cold food at <b>40°F or colder</b>: on ice, or in the fridge until serving.</li>
             <li>Food can sit out for <b>2 hours at most</b> (1 hour if it's over 90°F outside), then refrigerate or toss.</li>
             {#if kitchen === 'both'}<li>Reheating on site: everything to <b>165°F</b> before it goes on the line.</li>{/if}
           </ul>
@@ -656,7 +656,7 @@
             <div class="list-row"><div class="grow"><b class="small">{r.title}</b><div class="small muted">{p} portions{r.servings ? ` · split each batch into ${r.servings} servings` : ''}{p >= 20 ? ' · use a ½-cup or 1-cup scoop so portions stay even' : ''}</div></div></div>
           {/each}
           <h3>📦 After</h3>
-          <p class="small" style="margin:0">Cool leftovers fast in shallow containers and fridge within 2 hours. {recipes.some((r) => r.freeze) ? 'Most of these freeze — label with the name and date.' : ''}</p>
+          <p class="small" style="margin:0">Cool leftovers fast in shallow containers and fridge within 2 hours. {recipes.some((r) => r.freeze) ? 'Most of these freeze. Label them with the name and date.' : ''}</p>
         </div>
       {:else if cur.kind === 'pack'}
         <div class="card">
@@ -666,7 +666,7 @@
           {/each}
           <h3 style="margin-top:14px">🥫 Update your pantry</h3>
           {#if pantryDone}
-            <p class="ok small">✓ Done{undoRows?.gone.length ? ` — took out ${undoRows.gone.map((p) => p.name).join(', ')}` : ''}. The cooked meals are in your Pantry with their fridge dates. {#if undoRows}<button class="quiet" style="padding:0 4px" onclick={undoPantry}>Undo</button>{/if}</p>
+            <p class="ok small">✓ Done{undoRows?.gone.length ? `. Took out ${undoRows.gone.map((p) => p.name).join(', ')}` : ''}. The cooked meals are in your Pantry with their fridge dates. {#if undoRows}<button class="quiet" style="padding:0 4px" onclick={undoPantry}>Undo</button>{/if}</p>
           {:else}
             <p class="small muted" style="margin:0 0 4px">Checked = used up today. Staples (spices, oil, freezer items) stay unless you check them.{autoPantry() ? ' This happens by itself when you finish the last step.' : ''}</p>
             {#each used as u}
@@ -677,7 +677,7 @@
           {/if}
           {#each guides as g}{#each g.guide?.sections || [] as s}{#if /where it all goes|freeze|storage/i.test(s.title)}
             <h3 style="margin-top:12px">{s.title}</h3>
-            <ul style="margin:0;padding-left:18px">{#each s.items as it}<li class="small" style="margin:4px 0">{#if it.label}<b>{it.label}</b> — {/if}{it.text}</li>{/each}</ul>
+            <ul style="margin:0;padding-left:18px">{#each s.items as it}<li class="small" style="margin:4px 0">{#if it.label}<b>{it.label}</b>: {/if}{it.text}</li>{/each}</ul>
           {/if}{/each}{/each}
         </div>
       {/if}
@@ -718,10 +718,10 @@
               {#if s.kind === 'timeline'}
                 <h3 style="margin-top:10px">{s.title}</h3>
                 {@const mins = stepMinutes(s.items)}
-                {#each s.items as it, ii}{@render box(`t|${g.url}|${si}|${ii}`, `${mins[ii] ? `<b>${fmtMins(mins[ii])}</b> · ` : ''}${it.label ? `<b>${esc(it.label)}</b> — ` : ''}${esc(it.text)}`)}{/each}
+                {#each s.items as it, ii}{@render box(`t|${g.url}|${si}|${ii}`, `${mins[ii] ? `<b>${fmtMins(mins[ii])}</b> · ` : ''}${it.label ? `<b>${esc(it.label)}</b>: ` : ''}${esc(it.text)}`)}{/each}
               {:else}
                 <details style="margin-top:8px"><summary><b>{s.title}</b> <span class="small muted">({s.items.length})</span></summary>
-                  <ul style="margin:6px 0 0;padding-left:18px">{#each s.items as it}<li class="small" style="margin:4px 0">{#if it.label}<b>{it.label}</b> — {/if}{it.text}</li>{/each}</ul>
+                  <ul style="margin:6px 0 0;padding-left:18px">{#each s.items as it}<li class="small" style="margin:4px 0">{#if it.label}<b>{it.label}</b>: {/if}{it.text}</li>{/each}</ul>
                 </details>
               {/if}
             {/each}

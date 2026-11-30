@@ -23,5 +23,5 @@ export async function liveCookDay(state) {
 export async function endCookDay(final) {
   if (!ok() || !running) return;
   running = false;
-  try { await (await get()).endActivity({ id: ID, contentState: final || { title: 'Cook day', text: 'All done — nice work.', step: '1', of: '1' }, dismissalDate: Date.now() + 15 * 60000 }); } catch {}
+  try { await (await get()).endActivity({ id: ID, contentState: final || { title: 'Cook day', text: 'All done, nice work.', step: '1', of: '1' }, dismissalDate: Date.now() + 15 * 60000 }); } catch {}
 }

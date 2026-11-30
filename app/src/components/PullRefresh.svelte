@@ -40,7 +40,7 @@
       // 2) otherwise, fetch the latest plans, lists, recipes and pantry
       await loadAll();
       toast('✓ Up to date');
-    } catch (e) { toast(e.message || 'Couldn’t refresh — check your connection'); }
+    } catch (e) { toast(e.message || 'Couldn’t refresh. Check your connection'); }
     busy = false; pull = 0;
   }
 </script>

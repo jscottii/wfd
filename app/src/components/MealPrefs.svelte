@@ -18,7 +18,7 @@
   <div class="row" style="gap:4px">{#each ALLERGENS as a}<button class="chip allergy" class:on={allergies.includes(a)} onclick={() => { allergies = flip(allergies, a); save({ allergies }); }}>{allergies.includes(a) ? '⚠️ ' : ''}{a}</button>{/each}</div>
   <label class="f" style="margin-top:10px">Anything else to avoid? <span class="small muted">(comma separated)</span>
     <input bind:value={avoid} placeholder="e.g. cilantro, mushrooms, pork" onchange={() => save({ avoid }, '✓ Saved')} /></label>
-  {#if !compact}<p class="small muted" style="margin:6px 0 0">Pick for me skips recipes that clash, and saved recipes get a warning. We check ingredient names, so hidden ingredients can slip through — with an allergy, always read the label.</p>{/if}
+  {#if !compact}<p class="small muted" style="margin:6px 0 0">Pick for me skips recipes that clash, and saved recipes get a warning. We check ingredient names, so hidden ingredients can slip through. With an allergy, always read the label.</p>{/if}
 </div>
 
 <style>.chip.allergy.on { background: #fdecea; border-color: #d9534f; color: #8a1f1b; }</style>

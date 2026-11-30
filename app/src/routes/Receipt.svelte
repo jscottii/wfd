@@ -106,7 +106,7 @@
             {@const pl = r.itemId ? app.prices[r.itemId]?.[storeId]?.price : null}
             <tr style:opacity={r.status === 'skip' ? 0.6 : 1} style:background={r.sel ? 'var(--accent-soft)' : ''}>
               <td><input type="checkbox" bind:checked={r.sel} style="width:20px;height:20px" /></td>
-              <td><select bind:value={r.itemId} onchange={() => { if (r.itemId && r.status === 'skip') r.status = 'found'; if (!r.itemId) r.status = 'skip'; }}><option value="">— not on my list —</option>{#each app.items as it}<option value={it.id}>{it.name}</option>{/each}</select>
+              <td><select bind:value={r.itemId} onchange={() => { if (r.itemId && r.status === 'skip') r.status = 'found'; if (!r.itemId) r.status = 'skip'; }}><option value="">Not on my list</option>{#each app.items as it}<option value={it.id}>{it.name}</option>{/each}</select>
                 {#if r.line}<div class="small muted">{r.line}</div>{:else if r.missing}<div class="small muted">planned · not on receipt</div>{/if}</td>
               <td class="num small">{fmt(pl)}</td>
               <td class="num"><input type="number" step="0.01" bind:value={r.paid} style="width:84px" disabled={r.status === 'notfound'} />

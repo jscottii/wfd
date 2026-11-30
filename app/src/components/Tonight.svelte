@@ -63,9 +63,9 @@
   {#if recipe}
     {#if recipe.image}<img class="hero" src={recipe.image} alt={recipe.title} />{/if}
     <h2 style="margin:2px 0 4px">{recipe.title}</h2>
-    <p class="small muted" style="margin:0 0 10px">For {day.people} · {reheat ? 'already made — just reheat' : k === 1 ? 'cook one batch' : `cook ${k}× the recipe`}{recipe.fridge ? ` · keeps ${recipe.fridge} in the fridge` : ''}</p>
+    <p class="small muted" style="margin:0 0 10px">For {day.people} · {reheat ? 'already made, just reheat' : k === 1 ? 'cook one batch' : `cook ${k}× the recipe`}{recipe.fridge ? ` · keeps ${recipe.fridge} in the fridge` : ''}</p>
     {#if reheat}
-      <p class="small" style="margin:0 0 8px">🔥 {where === 'freezer' ? 'It’s in the freezer — thaw in the fridge overnight, or microwave on defrost first. ' : ''}Reheat covered until steaming all the way through: 2–3 min per portion in the microwave, or 15–20 min in a 350°F oven.</p>
+      <p class="small" style="margin:0 0 8px">🔥 {where === 'freezer' ? 'It’s in the freezer. Thaw it in the fridge overnight, or microwave on defrost first. ' : ''}Reheat covered until steaming all the way through: 2–3 min per portion in the microwave, or 15–20 min in a 350°F oven.</p>
     {/if}
     <div class="row" style="gap:6px">
       <button onclick={() => (open = !open)}>{open ? 'Hide recipe' : reheat ? 'Show the recipe' : '👩‍🍳 Cook it'}</button>

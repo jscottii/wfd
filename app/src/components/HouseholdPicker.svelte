@@ -30,7 +30,7 @@
   {/each}
   {#if !adding}
     <button class="sheet-row" onclick={() => (adding = true)} disabled={full() || !!busy}>
-      <span>＋</span><span class="grow"><b>New household</b><br><span class="small muted">{full() ? `You're in ${MAX_HOUSEHOLDS}, the most allowed — leave one in Settings first` : 'Separate plans, lists and pantry — e.g. a second home or a group you cook for'}</span></span>
+      <span>＋</span><span class="grow"><b>New household</b><br><span class="small muted">{full() ? `You're in ${MAX_HOUSEHOLDS}, the most allowed. Leave one in Settings first` : 'Separate plans, lists and pantry, like a second home or a group you cook for'}</span></span>
     </button>
   {:else}
     <form class="row" style="margin:8px 0;gap:6px" onsubmit={add}>

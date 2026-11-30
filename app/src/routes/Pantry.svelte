@@ -84,7 +84,7 @@
         {#each soon as p (p.id)}
           <div class="list-row"><span class="grow"><b>{p.name}</b> <span class="small" style="color:var(--accent)">{when(p)}</span></span>
             <input type="date" value={p.use_by || ''} aria-label="Use by for {p.name}" onchange={(e) => set(p, { use_by: e.currentTarget.value || null })} style="width:auto" />
-            <button class="quiet" aria-label="Used up" title="Used up — remove" onclick={() => drop(p)}>✕</button></div>
+            <button class="quiet" aria-label="Used up" title="Used up, remove it" onclick={() => drop(p)}>✕</button></div>
         {/each}
         <p class="small muted" style="margin:6px 0 0">Change a date, or ✕ what's used up or thrown out.</p>
       </div>
@@ -122,7 +122,7 @@
             </div>
             <button class="chip" class:on={['low', 'out'].includes(p.level)} title="Put it on the shopping list" onclick={() => set(p, { level: ['low', 'out'].includes(p.level) ? 'plenty' : 'low' })}>{['low', 'out'].includes(p.level) ? '🛒 On list' : '+ List'}</button>
           {/if}
-          <button class="quiet" aria-label="Used up" title="Used up — remove" onclick={() => drop(p)}>✕</button>
+          <button class="quiet" aria-label="Used up" title="Used up, remove it" onclick={() => drop(p)}>✕</button>
           {#if editing === p.id}
             <div class="grid2" style="width:100%;margin-top:6px">
               <label class="f">Where<select value={p.place || 'pantry'} onchange={(e) => set(p, { place: e.currentTarget.value })}>{#each PLACES as [k, label]}<option value={k}>{label}</option>{/each}</select></label>
@@ -135,10 +135,10 @@
   {/each}
 
   {#if adding}
-    <button class="ghost" style="width:100%;margin-bottom:8px" onclick={() => (scanning = true)}>📷 Add with the camera — scan barcodes or snap the fridge</button>
+    <button class="ghost" style="width:100%;margin-bottom:8px" onclick={() => (scanning = true)}>📷 Add with the camera: scan barcodes or snap the fridge</button>
   <form class="card addform" onsubmit={addTyped}>
     <div class="spread"><h3 style="margin:0">Add to your pantry</h3><button type="button" class="quiet" aria-label="Close" onclick={() => (adding = false)}>✕</button></div>
-    <label class="f">Add what you have — separate with commas or new lines
+    <label class="f">Add what you have, separated by commas or new lines
       <textarea bind:value={text} rows="2" placeholder="2 lb chicken thighs, rice, half a bag of spinach, 1 dozen eggs" autocomplete="off" autocorrect="on" spellcheck="true"></textarea>
     </label>
     {#if fills.length}<div class="fills" role="listbox" aria-label="Suggestions">{#each fills as n}<button type="button" role="option" aria-selected="false" class="chip" onclick={() => pickIdea(n)}>{n}</button>{/each}</div>
@@ -169,7 +169,7 @@
   {/if}
   {#if scanning}<PantryScan onclose={() => (scanning = false)} />{/if}
   <AdSlot slot="pantry" format="banner" />
-  {#if app.pantry.length}<p class="small muted">Tap an item to change its amount, where it lives, or its use-by date. {relative ? 'Low or Out puts it back on the shopping list.' : 'Fill in how much you have — for a can, jar or bag, also its size. Set it to 0, or tap + List, to put it on the shopping list.'} Change how amounts work in More → Settings.</p>{/if}
+  {#if app.pantry.length}<p class="small muted">Tap an item to change its amount, where it lives, or its use-by date. {relative ? 'Low or Out puts it back on the shopping list.' : 'Fill in how much you have. For a can, jar or bag, add its size too. Set it to 0, or tap + List, to put it on the shopping list.'} Change how amounts work in More → Settings.</p>{/if}
   {#if app.pantry.length > 6}<AdSlot slot="pantry-bottom" format="rect" />{/if}
   </fieldset>
 </div>

@@ -76,7 +76,7 @@ const cache = new Map();
 const get = (path) => {
   const hit = cache.get(path);
   if (hit && Date.now() - hit.at < 6 * 3600e3) return hit.p;
-  const p = fetch(MEALDB + path).then((r) => { if (!r.ok) throw new Error('The recipe finder is busy — try again in a moment.'); return r.json(); });
+  const p = fetch(MEALDB + path).then((r) => { if (!r.ok) throw new Error('The recipe finder is busy. Try again in a moment.'); return r.json(); });
   p.catch(() => cache.delete(path));
   cache.set(path, { at: Date.now(), p });
   return p;

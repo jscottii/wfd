@@ -113,7 +113,7 @@
       const have = new Set(app.recipes.map((r) => r.title.toLowerCase()));
       ideas = (await findByIngredients(chosenRows.map((p) => p.name))).filter((m) => !have.has(m.title.toLowerCase())).slice(0, 10);
       ideasFor = chosenRows.map((p) => p.name).join(',');
-      if (!ideas.length) toast('No new recipes found for those — try fewer or different items.');
+      if (!ideas.length) toast('No new recipes found for those. Try fewer or different items.');
       track('pantry_ideas', { items: chosenRows.length, found: ideas.length });
     } catch (e) { toast(e.message); }
     ideasBusy = '';
@@ -355,7 +355,7 @@
   <AdSlot slot="plan" format="banner" />
   <div class="card">
     <h3 style="margin:0">What's for dinner this week?</h3>
-    <p class="small muted" style="margin:4px 0 8px">That's {needN.main} lunch/dinner recipe{needN.main === 1 ? '' : 's'}{needN.breakfast ? `, ${needN.breakfast} breakfast${needN.breakfast === 1 ? '' : 's'}` : ''}{needN.snack ? `, ${needN.snack} snack${needN.snack === 1 ? '' : 's'}` : ''} — {repeatN() === 1 ? 'a different one at every meal.' : repeatN() >= 3 ? 'each one eaten up to three times.' : 'each one cooked once and eaten up to twice.'}</p>
+    <p class="small muted" style="margin:4px 0 8px">That's {needN.main} lunch/dinner recipe{needN.main === 1 ? '' : 's'}{needN.breakfast ? `, ${needN.breakfast} breakfast${needN.breakfast === 1 ? '' : 's'}` : ''}{needN.snack ? `, ${needN.snack} snack${needN.snack === 1 ? '' : 's'}` : ''}, {repeatN() === 1 ? 'a different one at every meal.' : repeatN() >= 3 ? 'each one eaten up to three times.' : 'each one cooked once and eaten up to twice.'}</p>
     {#if app.pantry.length}
       <p class="small" style="margin:0 0 8px">Cook from what's in your pantry first?
         <button class="chip" class:on={usePantry === true} onclick={() => { usePantry = true; if (how === 'auto') pickForMe(); }}>Yes</button>
@@ -378,7 +378,7 @@
           {#if chosen.length}<button class="quiet" onclick={() => (pickedP = [])}>Clear</button>{/if}
         </div>
         {#if ideas.length && ideasFor === chosenRows.map((p) => p.name).join(',')}
-          <p class="small muted" style="margin:8px 0 4px">New ideas — tap + to save one and put it in this week</p>
+          <p class="small muted" style="margin:8px 0 4px">New ideas. Tap + to save one and put it in this week</p>
           {#each ideas as m (m.id)}
             <div class="list-row" style="gap:8px">{#if m.thumb}<img src={m.thumb + '/preview'} alt="" width="40" height="40" style="border-radius:8px;object-fit:cover" />{/if}
               <div class="grow"><b class="small">{m.title}</b><div class="small muted">Uses {m.uses.join(', ')}</div></div>
@@ -388,7 +388,7 @@
       </div>
     {/if}
     {#if usePantry && how === 'mine' && fromPantry.length}
-      <p class="small muted" style="margin:10px 0 4px">{chosenRows.length ? `Your saved recipes with ${chosenRows.map((p) => p.name).join(', ')}` : 'Uses what you have'}{!chosenRows.length && useSoon.length ? ` — use soon: ${useSoon.map((p) => p.name).join(', ')}` : ''}</p>
+      <p class="small muted" style="margin:10px 0 4px">{chosenRows.length ? `Your saved recipes with ${chosenRows.map((p) => p.name).join(', ')}` : 'Uses what you have'}{!chosenRows.length && useSoon.length ? `. Use soon: ${useSoon.map((p) => p.name).join(', ')}` : ''}</p>
       {#each fromPantry.slice(0, 5) as x}
         <div class="list-row"><div class="grow"><b class="small">{x.r.title}</b> <span class="pill" class:live={x.share >= 0.5}>{chosenRows.length ? `uses ${x.got.length} of ${chosenRows.length}` : `${Math.round(x.share * 100)}% on hand`}</span>{#if x.need.length}<div class="small muted">Buy: {x.need.slice(0, 4).join(', ')}{x.need.length > 4 ? ` +${x.need.length - 4}` : ''}</div>{/if}</div>
           <button class={sel[x.r.id] ? 'ghost' : ''} onclick={() => toggle(x.r.id)}>{sel[x.r.id] ? '✓' : 'Add'}</button></div>
@@ -430,7 +430,7 @@
                   <span class="small muted wmeal">{m[0].toUpperCase() + m.slice(1)}</span>
                   {#if r}
                     <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><Dish {r} size={38} round={8} open={false} /><span class="wname">{short(r)}{#if before} <span class="pill">leftovers</span>{/if}{#if nutritionOf(r)?.ok}{@const n = nutritionOf(r)}<span class="wmac">{n.kcal} cal · {n.protein}P {n.carbs}C {n.fat}F</span>{/if}</span></span>
-                  {:else}<span class="small muted">— eating out / nothing</span>{/if}
+                  {:else}<span class="small muted">Eating out / nothing</span>{/if}
                 </button>
                 </div>
                 {/if}

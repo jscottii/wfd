@@ -8,7 +8,7 @@
     const { error } = await sb.from('feedback').insert({ kind, message: message.trim(), reply_to: replyTo.trim() || null, app_version: `${__APP_VERSION__} (${__BUILD_DATE__})`, page: (location.hash || '#').slice(1, 40) });
     busy = false;
     if (error) { err = error.message; return; }
-    sent = true; message = ''; track('feedback_sent', { kind }); toast('✓ Thanks — we got it');
+    sent = true; message = ''; track('feedback_sent', { kind }); toast('✓ Thanks, we got it');
   }
 </script>
 

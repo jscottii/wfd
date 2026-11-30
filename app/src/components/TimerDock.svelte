@@ -42,7 +42,7 @@
           {#if t.left > 0}
             <div class="bar"><div style="width:{Math.max(0, 100 - (t.left / (t.mins * 60)) * 100)}%"></div></div>
           {:else}
-            <div class="small">{t.maxMins > t.mins && now < t.endMax ? `Check it — up to ${t.maxMins - t.mins} more min` : 'Done!'}</div>
+            <div class="small">{t.maxMins > t.mins && now < t.endMax ? `Check it, up to ${t.maxMins - t.mins} more min` : 'Done!'}</div>
           {/if}
         </div>
         <b class="tt">{t.left > 0 ? mmss(t.left) : mmss(t.left)}</b>

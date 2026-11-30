@@ -106,7 +106,7 @@ export async function findLocalChains(addr, known = [], radiusMi = 25) {
     .then((r) => r.json()).then((j) => { if (!j.elements) throw new Error(j.remark || 'no data'); return j; });
   let j;
   try { j = await Promise.any(['https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass-api.de/api/interpreter', 'https://overpass.private.coffee/api/interpreter'].map(ask)); }
-  catch (_) { throw new Error('The store map is busy right now — try again in a minute.'); }
+  catch (_) { throw new Error('The store map is busy right now. Try again in a minute.'); }
   finally { clearTimeout(t); ctl.abort(); }
   const knownKeys = known.filter((s) => s.address).map((s) => chainKey(s.short || s.name)).filter(Boolean);
   const by = {};
@@ -206,7 +206,7 @@ export { UA_EMAIL };
 /** The phone's location → a street address (asks the person's permission first). */
 export function hereAddress() {
   return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) return reject(new Error('This device can’t share its location — type your address instead.'));
+    if (!navigator.geolocation) return reject(new Error('This device can’t share its location. Type your address instead.'));
     navigator.geolocation.getCurrentPosition(async (p) => {
       const { latitude: lat, longitude: lng } = p.coords;
       try {
@@ -216,6 +216,6 @@ export function hereAddress() {
         const city = a.city || a.town || a.village || a.suburb || '';
         resolve([street, city, [a.state, a.postcode].filter(Boolean).join(' ')].filter(Boolean).join(', ') || `${lat.toFixed(5)},${lng.toFixed(5)}`);
       } catch { resolve(`${lat.toFixed(5)},${lng.toFixed(5)}`); }
-    }, () => reject(new Error('Location wasn’t allowed — type your address instead.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+    }, () => reject(new Error('Location wasn’t allowed. Type your address instead.')), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
   });
 }

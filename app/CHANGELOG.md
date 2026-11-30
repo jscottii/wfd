@@ -5,6 +5,12 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.34.0 — Nov 29, 2026
+- Change a meal right from the day view. Open a date in Plan ahead, tap Change (or ＋ Add) next to a meal and pick a recipe, a project list or nothing. It saves right away, for this week or a later one.
+- Scanning the same barcode again now tells you: a quick message says the count went up, and the row flashes. Tap − if it was a mistake.
+- Pop-up messages now show on top of open windows like the scanner. Before, they could get hidden behind them.
+- Cleaned up wording across the app so it reads plainer.
+
 ## 1.33.0 — Nov 29, 2026
 - **A meal can be a project:** on Plan, tap a meal spot (or Change meal) and pick one of your project lists, like a party or potluck. That spot shows the project, with a button to open its list, and it's shopped for separately from the week.
 - **Day view:** in Plan ahead (📅+), tap any date to see that day's meals. Swipe left or right, or use the arrows, for the next or previous day, and jump back to Today. From there, open the week to change it.

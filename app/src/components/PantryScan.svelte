@@ -6,7 +6,7 @@
   // (an AI lists what it sees). Everything lands in a list to check before it's added.
   let { onclose } = $props();
   let tab = $state('barcode'), found = $state([]), err = $state(''), busy = $state(''), video = $state(null), running = $state(false);
-  let controls = null, last = '', lastAt = 0;
+  let controls = null, last = '', lastAt = 0, flash = $state('');
 
   // ---- barcodes ----
   // Open Food Facts stores most US products under a 13-digit code, so try the scanned code and its 12/13-digit twin.
@@ -24,14 +24,20 @@
     }
     return { name: '', brand: '', amount: '' };
   }
-  async function onCode(code) {
+  async function onCode(code, manual = false) {
     const now = Date.now();
     // holding the same barcode in view keeps reading it; only count it again once it's been out of view for a moment
-    if (code === last && now - lastAt < 2500) { lastAt = now; return; }
+    if (!manual && code === last && now - lastAt < 2500) { lastAt = now; return; }
     last = code; lastAt = now;
     navigator.vibrate?.(40);
     const dup = found.find((f) => f.code === code);
-    if (dup) { dup.count = (dup.count || 1) + 1; found = [...found]; return; }
+    if (dup) {
+      dup.count = (dup.count || 1) + 1; found = [...found];
+      // say what happened, so a second scan of the same thing isn't a mystery
+      toast(`Scanned again: ${dup.name || 'this item'} is now ×${dup.count}. Use − if that was a mistake.`);
+      flash = code; setTimeout(() => flash === code && (flash = ''), 1200);
+      return;
+    }
     found = [{ code, name: '', amount: '', brand: '', on: true, count: 1, looking: true }, ...found];
     const p = await lookup(code);
     // update the row through the list (the list holds its own reactive copy, so changing the original did nothing)
@@ -100,11 +106,11 @@
       const det = await nativeDetector();
       if (det) { const [c] = await det.detect(await createImageBitmap(file)); code = c?.rawValue || ''; }
       if (!code) { const url = URL.createObjectURL(file); try { code = (await (await zxing()).decodeFromImageUrl(url)).getText(); } catch {} URL.revokeObjectURL(url); }
-      if (code) onCode(code); else err = 'Couldn’t read a barcode in that photo. Get close so the barcode fills most of the picture, with good light, or type the numbers.';
+      if (code) onCode(code, true); else err = 'Couldn’t read a barcode in that photo. Get close so the barcode fills most of the picture, with good light, or type the numbers.';
     } catch (x) { err = x.message; }
     busy = '';
   }
-  function addTyped(e) { e.preventDefault(); const c = typed.replace(/\D/g, ''); if (c.length < 6) { err = 'Type the numbers under the barcode (usually 12 or 13 digits).'; return; } err = ''; onCode(c); typed = ''; }
+  function addTyped(e) { e.preventDefault(); const c = typed.replace(/\D/g, ''); if (c.length < 6) { err = 'Type the numbers under the barcode (usually 12 or 13 digits).'; return; } err = ''; onCode(c, true); typed = ''; }
   // leaving the barcode tab turns the camera off; coming back turns it on again (only reacts to the tab changing)
   let firstTab = true;
   $effect(() => { const t = tab; untrack(() => { if (firstTab) { firstTab = false; return; } if (t !== 'barcode') stopCamera(); else { let ok = false; try { ok = localStorage.getItem('wfd-cam-ok') === '1'; } catch {} if (ok) setTimeout(startCamera, 50); } }); });
@@ -125,7 +131,7 @@
       const image = await shrink(file);
       const r = await callProxy({ action: 'vision-pantry', image });
       const rows = (r.items || []).map((x) => ({ name: x.name, amount: [x.amount, x.unit].filter(Boolean).join(' '), on: true, brand: '' }));
-      if (!rows.length) err = 'We couldn’t make out any food in that photo — try closer, with good light.';
+      if (!rows.length) err = 'We couldn’t make out any food in that photo. Try closer, with good light.';
       found = [...rows, ...found];
       track('pantry_photo', { items: rows.length });
     } catch (x) { err = x.message; }
@@ -178,7 +184,7 @@
     {#if found.length}
       <h3 style="margin:14px 0 4px">Found ({found.filter((f) => f.on).length} to add)</h3>
       {#each found as f, i (f.code || f.name + i)}
-        <div class="list-row" style="gap:8px">
+        <div class="list-row" class:flash={flash && flash === f.code} style="gap:8px">
           <input type="checkbox" style="width:22px;height:22px" bind:checked={f.on} aria-label="Add {f.name || 'item'}" />
           <div class="grow">
             {#if f.looking}<span class="small muted"><span class="spinner"></span> Looking up {f.code}…</span>
@@ -202,6 +208,7 @@
 
 <style>
   .scan { max-width: 520px; }
+  .flash { animation: fl 1.2s ease-out; } @keyframes fl { 0%, 40% { background: var(--accent-soft); } 100% { background: transparent; } }
   .qty { display: flex; align-items: center; gap: 2px; flex: none; } .qty button { padding: 6px 10px; } .qty input { width: 3em; text-align: center; padding: 6px 2px; }
   .cam { position: relative; background: #111; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center; }
   .cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

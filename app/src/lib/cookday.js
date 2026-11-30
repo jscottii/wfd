@@ -483,12 +483,12 @@ export function scaleTime(text, mins, k = 1, setup = {}, pans = 1) {
   if (WAIT_RE.test(t) && !OVEN_RE.test(t) && !SEAR_RE.test(t)) return out;
   if (OVEN_RE.test(t) && BIG_PIECE_RE.test(t)) {
     const f = Math.pow(k, 2 / 3);
-    return { ...out, mins: r5(base * f), perRound: r5(base * f), note: `bigger cut: about ${f.toFixed(1)}× the time at the same temperature — go by a thermometer` };
+    return { ...out, mins: r5(base * f), perRound: r5(base * f), note: `bigger cut: about ${f.toFixed(1)}× the time at the same temperature. Go by a thermometer` };
   }
   if (SIMMER_RE.test(t)) {
     // braises and stews: the time to get tender is the same; a fuller pot only takes longer to come up to heat
     const f = Math.min(1.35, 1 + 0.15 * (k - 1));
-    return { ...out, mins: r5(base * f), perRound: r5(base * f), note: k > 1.5 ? `same temperature — use a bigger pot or two side by side; about ${Math.round((f - 1) * 100)}% longer to come up to heat` : '' };
+    return { ...out, mins: r5(base * f), perRound: r5(base * f), note: k > 1.5 ? `same temperature. Use a bigger pot or two side by side; about ${Math.round((f - 1) * 100)}% longer to come up to heat` : '' };
   }
   if (OVEN_RE.test(t) && !PREP_RE.test(t.split(/[.;]/)[0])) {
     const need = Math.max(1, Math.ceil((pans || 1) * k - 0.01));
@@ -497,9 +497,9 @@ export function scaleTime(text, mins, k = 1, setup = {}, pans = 1) {
     const load = setup.commercial ? 1 + Math.min(0.15, (perLoad - 1) * 0.03) : 1 + Math.min(0.3, (perLoad - 1) * 0.1);
     const per = r5(base * load);
     return { mins: per * rounds + (rounds - 1) * 5, perRound: per, rounds, pans: need,
-      note: rounds > 1 ? `${need} pans, ${perLoad} at a time → ${rounds} rounds of ${per} min (rotate pans halfway)` : need > 1 ? `${need} pans in together, rotate halfway${load > 1 ? ` — a full oven adds ~${Math.round((load - 1) * 100)}%` : ''}` : '' };
+      note: rounds > 1 ? `${need} pans, ${perLoad} at a time → ${rounds} rounds of ${per} min (rotate pans halfway)` : need > 1 ? `${need} pans in together, rotate halfway${load > 1 ? `. A full oven adds ~${Math.round((load - 1) * 100)}%` : ''}` : '' };
   }
-  if (BOIL_RE.test(t)) { const f = Math.min(3, k); return { ...out, mins: r5(base * f), perRound: r5(base * f), note: k > 2 ? 'use the biggest pot, lid on — or split across two pots' : '' }; }
+  if (BOIL_RE.test(t)) { const f = Math.min(3, k); return { ...out, mins: r5(base * f), perRound: r5(base * f), note: k > 2 ? 'use the biggest pot, lid on, or split across two pots' : '' }; }
   if (SEAR_RE.test(t) && !SIMMER_RE.test(t)) {
     const per = setup.commercial ? 3 : 1, batches = Math.max(1, Math.ceil(k / per - 0.01));
     return { ...out, mins: r5(base * batches), perRound: base, rounds: batches, note: batches > 1 ? `brown in ${batches} batches so the pan doesn't steam` : '' };

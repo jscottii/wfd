@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-BgBAeG9G.js","assets/index-C-8ngcxd.js","assets/index-Y71V9QIJ.css"])))=>i.map(i=>d[i]);
-import{n as e,r as t}from"./index-C-8ngcxd.js";var n=e(`LiveActivity`,{web:()=>t(()=>import(`./web-BgBAeG9G.js`).then(e=>new e.LiveActivityWeb),__vite__mapDeps([0,1,2]))});export{n as LiveActivity};
