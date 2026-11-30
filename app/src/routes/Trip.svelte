@@ -5,7 +5,7 @@
   import InstallApp from '../components/InstallApp.svelte';
   import { install } from '../lib/install.svelte.js';
   let hideInstall = $state(localStorage.getItem('mp-hide-install') === '1' || matchMedia('(min-width: 900px)').matches);
-  import { planWeekStart, markNotGot, clearNotGot, storeById, pantryHas, app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
+  import { addPantry, removePantry, planWeekStart, markNotGot, clearNotGot, storeById, pantryHas, app, saveSettings, setBuy, addExtras, setExtra, need, portions, itemById, setHave, toast, owned, updatePantry, tripCart, editPurchase, listOnly } from '../lib/db.svelte.js';
   import CartEditor from '../components/CartEditor.svelte';
   import OrderBar from '../components/OrderBar.svelte';
   import { linesFor } from '../lib/order.js';
@@ -19,6 +19,7 @@
   import { directionsUrl } from '../lib/maps.js';
   import { matchItem, pantryFits, itemForm } from '../lib/pantry.js';
   import FoodPic from '../components/FoodPic.svelte';
+  import { swipe } from '../lib/swipe.js';
   import RouteMap from '../components/RouteMap.svelte';
   let { go } = $props();
 
@@ -56,6 +57,28 @@
   let toGo = $derived(plan ? plan.stores.reduce((a, st) => a + st.items.filter((it) => !itemById(it.id)?.have).reduce((b, it) => b + (it.price || 0), 0), 0) : 0);
   let editing = $state('');
   let picOf = $state(null);
+  // swipe a list item: right = already have it (goes in the pantry), left = don't need it this week
+  let undo = $state(null), undoT = null;
+  const offerUndo = (msg, run) => { clearTimeout(undoT); undo = { msg, run }; undoT = setTimeout(() => (undo = null), 6000); };
+  async function haveIt(it) {
+    const i = itemById(it.id); if (!i) return;
+    const before = app.pantry.find((p) => p.item_id === i.id);
+    const prevLevel = before?.level;
+    try {
+      await addPantry([{ item_id: i.id, name: i.name, amount: i.qty || '' }]);
+      offerUndo(`🥫 ${i.name} is in your pantry and off the list`, async () => {
+        if (before) await updatePantry(before.id, { level: prevLevel || 'plenty' });
+        else { const row = app.pantry.find((p) => p.item_id === i.id); if (row) await removePantry([row.id]); }
+      });
+    } catch (e) { toast(e.message); }
+  }
+  async function dropIt(it) {
+    const prev = app.plan.buy?.[it.id];
+    try {
+      await setBuy(it.id, 0); trip.result = null;
+      offerUndo(`Took ${it.name} off this week's list`, async () => { await setBuy(it.id, prev ?? null); trip.result = null; });
+    } catch (e) { toast(e.message); }
+  }
   // couldn't get it: none of the stores had it, or you looked and it wasn't there
   let notCovered = $derived.by(() => {
     const ng = app.plan.notGot || {}, out = [], seen = new Set();
@@ -178,6 +201,7 @@
       </div>
     {/if}
     <p class="small muted" style="margin:0 0 6px">Need something else? Tap the round <b>WFD</b> button to add it.</p>
+    <p class="small muted" style="margin:4px 2px 8px">Swipe an item right if you already have it (it goes in your pantry), or left to take it off this week's list.</p>
     {#each plan.stores as st, i}
       {@const loc = byId[st.id]}
       <div class="stop">
@@ -185,7 +209,9 @@
         <div class="small muted" style="margin:2px 0 6px 32px">{loc?.label || ''}{loc?.fromStart ? ` · ${loc.fromStart.minutes} min from start` : ''}</div>
         {#each st.items.filter((x) => !app.plan.notGot?.[x.id]) as it}
           {@const item = itemById(it.id)}
-          <label class="check" class:done={item?.have}>
+          <div class="swrap listswipe">
+          <span class="sw-l" aria-hidden="true">🥫 Have it, add to pantry</span><span class="sw-r" aria-hidden="true">Remove from list</span>
+          <label class="check" class:done={item?.have} use:swipe={item?.have ? {} : { right: () => haveIt(it), left: () => dropIt(it) }}>
             <input type="checkbox" checked={!!item?.have} onchange={(e) => (e.currentTarget.checked ? tick(it, st.id) : untick(it.id))} />
             <button type="button" class="picbtn" aria-label="See {it.name}" onclick={(e) => { e.preventDefault(); e.stopPropagation(); picOf = { it, st }; }}><FoodPic name={it.name} cat={item?.cat} size={38} /></button>
             <span class="grow"><b style:text-decoration={item?.have ? 'line-through' : ''}>{it.name}</b>{#if item && ['canned', 'frozen', 'dried'].includes(itemForm(item)) && !new RegExp(itemForm(item).slice(0, 4), 'i').test(it.name)} <span class="pill formpill">{itemForm(item)}</span>{/if} <span class="muted small">{showAmount(item?.qty, app.settings.units === 'metric' ? 'metric' : 'imperial')}</span>
@@ -203,6 +229,7 @@
                 <span class="small muted">{it.source === 'unpriced' ? 'price not checked yet' : fmt(it.price)} <span class="pill" class:live={it.source === 'live' || it.source === 'receipt'}>{src(it.source)}</span></span>
               {/if}</span>
           </label>
+          </div>
           {#if editing === it.id && cartOf[it.id]}
             {@const c = cartOf[it.id]}
             <CartEditor large={big} line={{ qty: c.p?.qty ?? n[it.id] ?? 1, unit: c.p?.unit || 'each', unit_price: c.p?.unit_price, total: c.paid ?? it.price ?? null }} onsave={(v) => saveEdit(c, v, st.id)} oncancel={() => (editing = '')} />
@@ -251,6 +278,9 @@
   <AdSlot slot="shop-bottom" format="rect" />
 </div>
 
+{#if undo}
+  <div class="undobar" role="status"><span class="grow">{undo.msg}</span><button class="quiet" onclick={async () => { const u = undo; undo = null; await u.run(); }}>Undo</button></div>
+{/if}
 {#if picOf}
   {@const pi = itemById(picOf.it.id)}
   <div class="sheet-back" role="presentation" onclick={() => (picOf = null)}></div>
@@ -273,6 +303,11 @@
   .buyqty button { padding: 2px 8px; font-size: 16px; line-height: 1; }
   .buyqty b { min-width: 1.4em; text-align: center; font-size: 13px; }
   .formpill { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; }
+  .listswipe { margin: 2px 0; touch-action: pan-y; }
+  .listswipe > .check { position: relative; background: var(--card); }
+  .listswipe > .sw-l { background: #2f7d4f; }
+  .undobar { position: fixed; left: 12px; right: 12px; bottom: calc(var(--nav, 64px) + 30px + env(safe-area-inset-bottom, 0px)); z-index: 300; display: flex; align-items: center; gap: 8px; background: #1b2433; color: #fff; border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+  .undobar .quiet { color: #8fb4ff; font-weight: 700; }
   .notcov { border-color: #f1c8bd; background: #fff8f6; }
   .picbtn { padding: 0; border: 0; background: none; margin: 0 8px 0 2px; flex: none; align-self: flex-start; line-height: 0; }
   .picsheet { text-align: center; width: min(380px, calc(100vw - 24px)); }

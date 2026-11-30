@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.42.0 - Nov 30, 2026
+- Swipe items on the shopping list. Swipe right if you already have something: it goes into your pantry and comes off the list. Swipe left to take it off this week's list without adding it to the pantry. Either way, Undo shows at the bottom for a few seconds.
+
 ## 1.41.4 - Nov 30, 2026
 - Took out the ½ button in the pantry and when scanning. Type any amount you want instead, like 0.5 or 1.25.
 
