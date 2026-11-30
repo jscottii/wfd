@@ -5,8 +5,14 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.31.0 — Nov 29, 2026
+- **Suggest a meal for a day:** open a recipe and tap 💡 Suggest for a day, then choose the day and meal. The suggestion shows right on that spot in Plan's week, and everyone in the house can 👍 upvote it. Tap "Use it" (or "Swap in") to put it on the plan.
+- When someone suggests a meal you haven't upvoted yet, a reminder points you to it.
+- **Barcode scans:** change how many of each item you have with − and + (or type a number) before adding them to your pantry.
+- The "What the house wants" list is gone; Plan now has a smaller "Plan with the house" card for polls and tips.
+
 ## 1.30.0 — Nov 29, 2026
-- **Household polls:** start a poll from Plan → "What the house wants". WFD suggests three dinners with different proteins (swap or choose any), everyone taps to vote, and you see who voted for what. Put the winner on a day in one tap, or share the poll with your household.
+- **Household polls:** start a poll from Plan → "Plan with the house". WFD suggests three dinners with different proteins (swap or choose any), everyone taps to vote, and you see who voted for what. Put the winner on a day in one tap, or share the poll with your household.
 - **Plan next week before Sunday:** from Thursday to Sunday, if next week isn't planned yet, a reminder offers "Plan next week", "Ask the house" (starts a poll) or "Remind me Saturdays" (adds a weekly reminder to your calendar).
 - When someone starts a poll you haven't voted on, a reminder asks you to vote.
 - **Barcode scanning:** fixed the product lookup that kept spinning after a barcode was read; lookups now give up after a few seconds and try the other form of US barcodes. Holding a barcode in view no longer counts it twice.

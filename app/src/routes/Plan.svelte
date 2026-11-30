@@ -3,7 +3,7 @@
   import { swipe } from '../lib/swipe.js';
   import RecipePreview from '../components/RecipePreview.svelte';
   import AdSlot from '../components/AdSlot.svelte';
-  import { app, saveSettings, itemById, recipeById, saveRecipe, cheapestPrice, savePlan, deletePlan, estimateList, toast, owned, track, importRecipes } from '../lib/db.svelte.js';
+  import { app, saveSettings, itemById, recipeById, saveRecipe, cheapestPrice, savePlan, deletePlan, estimateList, toast, suggestionsFor, upvoteSuggestion, useSuggestion, dropSuggestion, iUpvoted, owned, track, importRecipes } from '../lib/db.svelte.js';
   import { CUISINES, findIdeas, mealDetail, fromMealDb, findByIngredients } from '../lib/discover.js';
   import { pickMix, recipesNeeded, placeRecipes } from '../lib/mix.js';
   import { conflicts, prefsOf } from '../lib/diet.js';
@@ -419,6 +419,15 @@
                   {:else}<span class="small muted">— eating out / nothing</span>{/if}
                 </button>
                 </div>
+                {#each suggestionsFor(d.day, m) as x (x.id)}{@const sr = recipeById(x.rid)}
+                  <div class="sugg">
+                    <Dish r={sr} size={30} round={6} />
+                    <span class="grow small"><b>{sr.title}</b><br><span class="muted">💡 {x.by.id === app.user?.id ? 'you' : x.by.name}{x.votes.length > 1 ? ` + ${x.votes.length - 1}` : ''}</span></span>
+                    <button class="small sgv" class:ghost={!iUpvoted(x)} aria-pressed={iUpvoted(x)} aria-label="Upvote {sr.title}" onclick={() => upvoteSuggestion(x.id).catch((e) => (err = e.message))}>👍 {x.votes.length}</button>
+                    <button class="small sgv" onclick={() => useSuggestion(x.id).then(() => (msg = `✓ ${sr.title} is on ${d.day} ${m}`)).catch((e) => (err = e.message))}>{r ? 'Swap in' : 'Use it'}</button>
+                    {#if x.by.id === app.user?.id || app.members.length <= 2}<button class="quiet small" aria-label="Dismiss" onclick={() => dropSuggestion(x.id).catch((e) => (err = e.message))}>✕</button>{/if}
+                  </div>
+                {/each}
                 {#if r && sideOf(d, m)}{@const sd = sideOf(d, m)}
                   <div class="wside small"><span>+ {sd.title}{#if nutritionOf(sd)?.ok} <span class="muted">· {nutritionOf(sd).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {sd.title}" onclick={() => dropSide(d, m)}>✕</button></div>
                 {:else if r && kind(r) === 'main' && isLight(r) && sideFor(r) && (m === 'lunch' || m === 'dinner')}
@@ -480,6 +489,8 @@
 </div>
 
 <style>
+  .sugg { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px 8px; padding: 6px 8px; border: 1.5px dashed var(--accent); border-radius: 10px; background: var(--accent-soft); }
+  .sgv { padding: 5px 8px; flex: none; }
   .howbtn { flex: 1; font-size: 16px; padding: 12px; }
   .estbar { position: sticky; top: 6px; z-index: 5; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; width: 100%; justify-content: flex-start; text-align: left; background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-weight: 400; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
   .estbar b { color: var(--accent-dark, var(--accent)); }

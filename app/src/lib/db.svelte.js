@@ -578,6 +578,39 @@ export async function toggleVote(rid) {
   });
   track(on ? 'meal_vote' : 'meal_unvote', {});
 }
+// ── suggestions: someone in the house suggests a meal for a day and meal of the week; others upvote it ──
+/** This week's suggestions: [{ id, rid, day, slot, by: { id, name }, votes: [{ id, name }], at }] */
+export const suggestions = () => (app.settings.suggestions?.[voteWeek()] || []).filter((x) => recipeById(x.rid));
+export const suggestionsFor = (day, slot) => suggestions().filter((x) => x.day === day && x.slot === slot).sort((a, b) => b.votes.length - a.votes.length);
+const editSuggestions = (fn) => mutateSettings((cur) => {
+  const wk = voteWeek(), all = { ...(cur.suggestions || {}) };
+  for (const k of Object.keys(all)) if (k < isoMonday(new Date(Date.now() - 21 * 864e5))) delete all[k];
+  all[wk] = fn([...(all[wk] || [])]);
+  return { ...cur, suggestions: all };
+});
+export async function suggestMeal(rid, day, slot) {
+  const me = { id: app.user?.id, name: voterName() };
+  await editSuggestions((list) => {
+    const same = list.find((x) => x.rid === rid && x.day === day && x.slot === slot);
+    if (same) return list.map((x) => (x === same && !x.votes.some((v) => v.id === me.id) ? { ...x, votes: [...x.votes, me] } : x));
+    return [...list, { id: Date.now().toString(36), rid, day, slot, by: me, votes: [me], at: Date.now() }];
+  });
+  track('meal_suggest', { slot });
+}
+export const iUpvoted = (x) => x.votes.some((v) => v.id === app.user?.id);
+export async function upvoteSuggestion(sid) {
+  const me = { id: app.user?.id, name: voterName() };
+  await editSuggestions((list) => list.map((x) => (x.id !== sid ? x : { ...x, votes: x.votes.some((v) => v.id === me.id) ? x.votes.filter((v) => v.id !== me.id) : [...x.votes, me] })));
+}
+export async function dropSuggestion(sid) { await editSuggestions((list) => list.filter((x) => x.id !== sid)); }
+/** Put a suggestion on its day and meal (and clear the other suggestions for that spot). */
+export async function useSuggestion(sid) {
+  const x = suggestions().find((y) => y.id === sid); if (!x) return;
+  await addToWeek(x.rid, x.day, x.slot);
+  await editSuggestions((list) => list.filter((y) => !(y.day === x.day && y.slot === x.slot)));
+  track('meal_suggest_used', {});
+}
+
 // ── polls: three meal options, everyone votes ──
 /** The Monday of next week, as 2026-12-07. */
 export const nextMonday = () => isoMonday(new Date(Date.now() + 7 * 864e5));
@@ -616,10 +649,16 @@ export async function votePoll(pid, rid) {
 }
 export async function endPoll(pid) { await mutateSettings((cur) => ({ ...cur, polls: (cur.polls || []).filter((p) => p.id !== pid) })); }
 /** Put one recipe on one day and meal of this week, without planning the rest. */
-export async function addToWeek(rid, dayIndex, slot) {
+const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+/** The week's days, filling in a blank week if nothing's planned yet. */
+export function weekDays() {
   const hh = Number(app.plan.household) || Number(app.settings.householdSize) || 3;
-  const base = app.plan.days?.length ? app.plan.days : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d) => ({ day: d, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }));
-  const days = base.map((d, i) => (i === dayIndex ? { ...d, [slot]: rid } : { ...d }));
+  return app.plan.days?.length ? app.plan.days : WEEKDAYS.map((d) => ({ day: d, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }));
+}
+export async function addToWeek(rid, day, slot) {
+  const hh = Number(app.plan.household) || Number(app.settings.householdSize) || 3;
+  const base = weekDays(), at = typeof day === 'number' ? day : base.findIndex((d) => d.day === day);
+  const days = (at >= 0 ? base : [...base, { day, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }]).map((d, i) => (i === (at >= 0 ? at : base.length) ? { ...d, [slot]: rid } : { ...d }));
   await savePlan({ household: hh, days, selected: app.recipes.filter((r) => r.active).map((r) => r.id).concat(rid) });
   track('meal_add_one', { slot });
 }

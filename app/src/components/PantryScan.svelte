@@ -172,8 +172,14 @@
             {#if f.looking}<span class="small muted"><span class="spinner"></span> Looking up {f.code}…</span>
             {:else}
               <input bind:value={f.name} placeholder={f.code ? `Not found (${f.code}). Type its name` : 'Name'} style="padding:6px" />
-              <span class="small muted">{[f.brand, f.amount, f.count > 1 ? `×${f.count}` : ''].filter(Boolean).join(' · ')}</span>
+              <span class="small muted">{[f.brand, f.amount].filter(Boolean).join(' · ')}</span>
             {/if}
+          </div>
+          <!-- how many of this you have -->
+          <div class="qty" aria-label="How many">
+            <button type="button" class="ghost" aria-label="One fewer" onclick={() => (f.count = Math.max(1, (f.count || 1) - 1))}>−</button>
+            <input type="number" min="1" inputmode="numeric" value={f.count || 1} aria-label="How many {f.name || 'of this'}" onchange={(e) => (f.count = Math.max(1, Math.round(+e.currentTarget.value) || 1))} />
+            <button type="button" class="ghost" aria-label="One more" onclick={() => (f.count = (f.count || 1) + 1)}>+</button>
           </div>
         </div>
       {/each}
@@ -184,6 +190,7 @@
 
 <style>
   .scan { max-width: 520px; }
+  .qty { display: flex; align-items: center; gap: 2px; flex: none; } .qty button { padding: 6px 10px; } .qty input { width: 3em; text-align: center; padding: 6px 2px; }
   .cam { position: relative; background: #111; border-radius: 12px; overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center; }
   .cam video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .cam-start { position: relative; z-index: 1; }

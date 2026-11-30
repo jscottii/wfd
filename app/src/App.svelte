@@ -27,7 +27,7 @@
   import HouseholdPicker from './components/HouseholdPicker.svelte';
   let hhOpen = $state(false);
   import RecipePreview from './components/RecipePreview.svelte';
-  import { setRecipeActive, importRecipes, toast, votes, iVoted, toggleVote } from './lib/db.svelte.js';
+  import { setRecipeActive, importRecipes, toast } from './lib/db.svelte.js';
   import AddOne from './components/AddOne.svelte';
   import ActionFab from './components/ActionFab.svelte';
   import WhatsNew from './components/WhatsNew.svelte';
@@ -112,13 +112,13 @@
     <RecipePreview r={pv.r} where={mine ? (mine.active ? 'On this week’s list' : 'Saved recipe') : 'Not saved yet'} onclose={() => (ui.preview = null)} actions={[
       ...(mine ? [
           { label: '📅 Add to a day', kind: '', run: () => { ui.addOne = mine; ui.preview = null; } },
-          ...(app.members.length > 1 ? [{ label: iVoted(mine.id) ? `👍 You suggested it${(votes()[mine.id] || []).length > 1 ? ` (+${(votes()[mine.id] || []).length - 1})` : ''}` : '👍 Suggest for this week', kind: iVoted(mine.id) ? 'ghost' : 'ghost', run: () => toggleVote(mine.id).catch((e) => toast(e.message)) }] : []),
+          ...(app.members.length > 1 ? [{ label: '💡 Suggest for a day', kind: 'ghost', run: () => { ui.addOne = { r: mine, suggest: true }; ui.preview = null; } }] : []),
           { label: mine.active ? '✓ Shopping for it this week' : '＋ Shop for it this week', kind: 'ghost', run: () => setRecipeActive(mine.id, !mine.active).catch((e) => toast(e.message)) }]
         : pv.save ? [{ label: '＋ Save recipe', kind: '', run: async () => { await pv.save(); ui.preview = null; } }] : []),
       { label: 'Done', kind: 'quiet', run: () => (ui.preview = null) },
     ]} />
   {/if}
-  {#if ui.addOne}<AddOne r={ui.addOne} onclose={() => (ui.addOne = null)} />{/if}
+  {#if ui.addOne}<AddOne r={ui.addOne.r || ui.addOne} suggest={!!ui.addOne.suggest} onclose={() => (ui.addOne = null)} />{/if}
   {#if ui.cartPicker}
     <div class="sheet-back" role="presentation" onclick={() => (ui.cartPicker = false)}></div>
     <div class="sheet" role="dialog" aria-label="Pick a cart">

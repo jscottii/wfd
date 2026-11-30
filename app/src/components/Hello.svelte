@@ -1,14 +1,14 @@
 <script>
   // A friendly line at the top of each page, using your name. If we don't know it yet, or the household still
   // has its starter name ("Our household"), a small nudge asks once in a while.
-  import { app, myName, saveMe, renameHousehold, saveSettings, currentHousehold, isGuest, toast, listOnly, pollsOpen, nextWeekPlanned, nextMonday } from '../lib/db.svelte.js';
+  import { app, myName, saveMe, renameHousehold, saveSettings, currentHousehold, isGuest, toast, listOnly, pollsOpen, nextWeekPlanned, nextMonday, suggestions, recipeById } from '../lib/db.svelte.js';
   import { ui } from '../lib/ui.svelte.js';
   import { DEFAULT_NAMES } from '../lib/hhname.js';
   let { page } = $props();
   const SNOOZE = 5 * 864e5;
   const snoozed = (k, ms = SNOOZE) => { try { return Date.now() - Number(localStorage.getItem('wfd-snooze-' + k) || 0) < ms; } catch { return false; } };
   const snooze = (k) => { try { localStorage.setItem('wfd-snooze-' + k, String(Date.now())); } catch {} nudge = ''; };
-  let nudge = $state(''), val = $state(''), busy = $state(false), openPoll = $state(null);
+  let nudge = $state(''), val = $state(''), busy = $state(false), openPoll = $state(null), newSugg = $state(null);
   const toPlan = () => { if (page !== 'plan') location.hash = '#plan'; };
   function planNext() { snooze('ahead-' + nextMonday()); toPlan(); ui.calendar = true; ui.focusWeek = nextMonday(); }
   function askHouse() { snooze('ahead-' + nextMonday()); toPlan(); ui.pollNew = true; }
@@ -26,7 +26,10 @@
     const day = new Date().getDay();
     // someone asked the house to vote and you haven't yet
     openPoll = listOnly() ? null : pollsOpen().find((p) => p.by.id !== app.user?.id && !p.votes?.[app.user?.id]) || null;
+    // someone suggested a meal for a day that you haven't weighed in on
+    newSugg = listOnly() ? null : suggestions().find((x) => x.by.id !== app.user?.id && !x.votes.some((v) => v.id === app.user?.id) && !snoozed('sugg-' + x.id, 864e5 * 3)) || null;
     if (openPoll && !snoozed('poll-' + openPoll.id, 864e5 / 2)) nudge = 'poll';
+    else if (newSugg) nudge = 'sugg';
     // Thursday to Sunday: next week isn't planned yet
     else if (!listOnly() && [4, 5, 6, 0].includes(day) && !nextWeekPlanned() && !snoozed('ahead-' + nextMonday(), 864e5 * 0.75)) nudge = 'ahead';
     else if (!myName() && !snoozed('name')) nudge = 'name';
@@ -54,6 +57,9 @@
 {#if nudge === 'poll' && openPoll}
   <div class="nudge act"><span>🗳️ <b>{openPoll.by.name}</b> asked: {openPoll.question}</span>
     <div class="row" style="gap:6px;margin-top:6px"><button onclick={vote}>Vote now</button><button class="quiet" onclick={() => snooze('poll-' + openPoll.id)}>Later</button></div></div>
+{:else if nudge === 'sugg' && newSugg}
+  <div class="nudge act"><span>💡 <b>{newSugg.by.name}</b> suggested <b>{recipeById(newSugg.rid)?.title}</b> for {newSugg.day} {newSugg.slot}.</span>
+    <div class="row" style="gap:6px;margin-top:6px"><button onclick={() => { snooze('sugg-' + newSugg.id); toPlan(); setTimeout(() => document.querySelector('.sugg')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }}>See it on the plan</button><button class="quiet" onclick={() => snooze('sugg-' + newSugg.id)}>Later</button></div></div>
 {:else if nudge === 'ahead'}
   <div class="nudge act"><span>🗓️ <b>Next week's meals aren't planned yet.</b> Get them sorted before Sunday?</span>
     <div class="row" style="gap:6px;margin-top:6px">
