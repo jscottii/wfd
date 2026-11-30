@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.45.1 - Nov 30, 2026
+- Checking things off the shopping list is instant now. The whole list used to reload after each one, because a checked-off item goes into your pantry and that set off a re-plan. Now the item just gets checked and slides to the bottom of its store, and the rest of the list stays right where it was on your screen.
+
 ## 1.45.0 - Nov 30, 2026
 - Bought something at a different store than the list planned? Tap its picture on the shopping list and choose "Got it at another store", then pick where. It's checked off and the price is saved for that store, so next week's plan knows it. Your cart shows "at Safeway" (or wherever) next to it. "Got it elsewhere" under Not covered asks the same way.
 

@@ -11,7 +11,7 @@
   import { linesFor } from '../lib/order.js';
   import Carts from './Carts.svelte';
   import { ui, openCart } from '../lib/ui.svelte.js';
-  import { untrack } from 'svelte';
+  import { untrack, tick as svelteTick } from 'svelte';
   import { covers } from '../lib/pantry.js';
   import { showAmount } from '../lib/units.js';
   import { shareText, tap } from '../lib/native.js';
@@ -32,7 +32,8 @@
   let left = $derived(app.items.filter((i) => n[i.id] && !owned(i) && !app.plan.notGot?.[i.id]).length);
   let fromPantry = $derived(app.items.filter((i) => n[i.id] && !i.have && pantryHas(i)));
   // the pantry changed what's on hand (added, used up, marked low): the list and the trip re-plan
-  let haveSig = $derived(app.items.filter((i) => n[i.id] && owned(i)).map((i) => i.id).sort().join());
+  // (things you check off go into the pantry too, so they're left out here: checking off never re-plans the list)
+  let haveSig = $derived(app.items.filter((i) => n[i.id] && !i.have && pantryHas(i)).map((i) => i.id).sort().join());
   $effect(() => { const s = haveSig; untrack(() => { if (trip.haveSig !== undefined && trip.haveSig !== s && trip.result && !trip.busy) trip.result = null; trip.haveSig = s; }); });
   // − / + on a shopping-list item: how many to buy this week (0 takes it off the list). The trip re-plans.
   let buyWait = 0;
@@ -129,9 +130,18 @@
   async function saveEdit(c, v, storeId) { try { await editPurchase(c.p, v, c.item, storeId); editing = ''; toast(`✓ ${c.item.name}: ${fmt(v.total ?? (v.unit_price != null ? v.qty * v.unit_price : 0))}`); } catch (e) { toast(e.message); } }
   const big = $derived(app.settings.audience === 'group');
 
+  // checking something off moves it to the bottom of its store; keep the rows you're looking at in the same spot on screen
+  function holdPlace(id) {
+    const row = document.querySelector(`.listswipe[data-id="${CSS.escape(id)}"]`);
+    const anchor = row?.nextElementSibling?.classList.contains('listswipe') ? row.nextElementSibling : row?.previousElementSibling?.classList.contains('listswipe') ? row.previousElementSibling : null;
+    if (!anchor) return () => {};
+    const top = anchor.getBoundingClientRect().top;
+    return async () => { await svelteTick(); window.scrollBy(0, anchor.getBoundingClientRect().top - top); };
+  }
   async function tick(it, storeId) {
     tap();
-    try { await setHave([it.id], true, storeId, { [it.id]: it.price }); toast(`✓ ${it.name}`); } catch (e) { toast(e.message); }
+    const restore = holdPlace(it.id);
+    try { await setHave([it.id], true, storeId, { [it.id]: it.price }); await restore(); toast(`✓ ${it.name}`); } catch (e) { toast(e.message); }
   }
   async function shareList() {
     const lines = ['🛒 Shopping list'];
@@ -143,7 +153,7 @@
     });
     try { if ((await shareText('Shopping list', lines.join('\n'))) === 'copied') toast('✓ List copied'); } catch (e) { toast(e.message); }
   }
-  async function untick(id) { try { await setHave([id], false); } catch (e) { toast(e.message); } }
+  async function untick(id) { const restore = holdPlace(id); try { await setHave([id], false); await restore(); } catch (e) { toast(e.message); } }
   async function here() { try { await useMyLocation(); trip.result = null; planTrip(); } catch (e) { trip.error = e.message; } }
   function setStart(m) { trip.start = m; if (m === 'home') { trip.result = null; planTrip(); } }
   // things to buy that aren't part of a meal
@@ -253,9 +263,9 @@
       <div class="stop">
         <div class="spread"><h2 style="margin:0"><span class="stopnum">{i + 1}</span>{loc?.short || st.short}</h2><b>{fmt(st.subtotal)}</b></div>
         <div class="small muted" style="margin:2px 0 6px 32px">{loc?.label || ''}{loc?.fromStart ? ` · ${loc.fromStart.minutes} min from start` : ''}</div>
-        {#each st.items.filter((x) => !app.plan.notGot?.[x.id] && shows(x.id)) as it}
+        {#each st.items.filter((x) => !app.plan.notGot?.[x.id] && shows(x.id)).sort((a, b) => (itemById(a.id)?.have ? 1 : 0) - (itemById(b.id)?.have ? 1 : 0)) as it (it.id)}
           {@const item = itemById(it.id)}
-          <div class="swrap listswipe">
+          <div class="swrap listswipe" data-id={it.id}>
           <span class="sw-l" aria-hidden="true">🥫 Have it, add to pantry</span><span class="sw-r" aria-hidden="true">Remove from list</span>
           <label class="check" class:done={item?.have} use:swipe={item?.have ? {} : { right: () => haveIt(it), left: () => dropIt(it) }}>
             <input type="checkbox" checked={!!item?.have} onchange={(e) => (e.currentTarget.checked ? tick(it, st.id) : untick(it.id))} />
