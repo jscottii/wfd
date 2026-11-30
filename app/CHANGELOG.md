@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.36.0 - Nov 29, 2026
+- New "Fill in package sizes" button on Pantry for things you added before sizes were a thing. Older barcode scans already saved the label size (like "15 oz (425 g)"), so those get their real size back as "1 can (15 oz)". Items with no amount get a typical size for that food, which you can tap to fix. Anything you typed an amount for yourself is left alone.
+
 ## 1.35.0 — Nov 29, 2026
 - Barcode scans now fill in the package size. WFD reads the size from the product info (like "15 oz") and guesses what it comes in (can, bag, box, jar…), so the pantry gets "2 can (15 oz)" instead of just the name. Change either one before adding if it's off.
 - Pop-up messages now run the full width of the screen at the bottom, so they're easier to read.

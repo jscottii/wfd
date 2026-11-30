@@ -6,7 +6,7 @@
   let scanning = $state(false);
   import { ui } from '../lib/ui.svelte.js';
   $effect(() => { const a = ui.act; if (a === 'pantry') { ui.act = ''; adding = true; setTimeout(() => document.querySelector('.addform textarea')?.focus(), 60); } else if (a === 'scan') { ui.act = ''; scanning = true; } });
-  import { app, addPantry, updatePantry, removePantry, toast, isGuest, listOnly } from '../lib/db.svelte.js';
+  import { app, addPantry, updatePantry, removePantry, toast, isGuest, listOnly, pantrySizeFills, backfillPantrySizes } from '../lib/db.svelte.js';
   import { parseAdd, daysLeft, covers, placeFor, useByFor } from '../lib/pantry.js';
   import { suggest, learn, loadIngredients } from '../lib/fuzzy.js';
   import { pantryMatch, familyOf, completions, offSuggest } from '../lib/foodcats.js';
@@ -60,6 +60,16 @@
   }
   async function addItem(i) { try { await addPantry([{ item_id: i.id }]); toast(`✓ ${i.name}`); } catch (x) { err = x.message; } }
   async function set(p, patch) { try { await updatePantry(p.id, patch); } catch (x) { err = x.message; } }
+  const sizeFills = $derived(pantrySizeFills());
+  let filling = $state(false);
+  async function fillSizes() {
+    filling = true;
+    try {
+      const { exact, typical } = await backfillPantrySizes();
+      toast(typical && exact ? `📦 Added sizes to ${exact + typical} items. ${typical} are typical sizes, tap one to fix it` : typical ? `📦 Added typical sizes to ${typical} items. Tap one if it's off` : `📦 Added package sizes to ${exact} items`);
+    } catch (x) { err = x.message; }
+    filling = false;
+  }
   async function drop(p) { try { await removePantry(p.id); toast(`Removed ${p.name}`); } catch (x) { err = x.message; } }
   const when = (p) => {
     const d = daysLeft(p.use_by);
@@ -169,6 +179,7 @@
   {/if}
   {#if scanning}<PantryScan onclose={() => (scanning = false)} />{/if}
   <AdSlot slot="pantry" format="banner" />
+  {#if sizeFills.length && !isGuest()}<button class="quiet sizefill" disabled={filling} onclick={fillSizes}>{filling ? 'Filling in sizes…' : `📦 Fill in package sizes (${sizeFills.length} ${sizeFills.length === 1 ? 'item' : 'items'})`}</button>{/if}
   {#if app.pantry.length}<p class="small muted">Tap an item to change its amount, where it lives, or its use-by date. {relative ? 'Low or Out puts it back on the shopping list.' : 'Fill in how much you have. For a can, jar or bag, add its size too. Set it to 0, or tap + List, to put it on the shopping list.'} Change how amounts work in More → Settings.</p>{/if}
   {#if app.pantry.length > 6}<AdSlot slot="pantry-bottom" format="rect" />{/if}
   </fieldset>
@@ -189,4 +200,5 @@
   .addwrap { display: flex; justify-content: center; margin: 14px 0 10px; }
   .addbtn { width: 52px; height: 52px; border-radius: 50%; font-size: 30px; line-height: 1; padding: 0; box-shadow: 0 4px 14px rgba(31, 95, 209, .3); }
   .addbtn.on { background: var(--card); color: var(--accent); border: 1px solid var(--line); box-shadow: none; }
+  .sizefill { display: block; width: 100%; margin: 4px 0 10px; padding: 12px; font-size: 15px; font-weight: 600; border: 1.5px dashed var(--line, #cfd6e4); border-radius: 12px; }
 </style>

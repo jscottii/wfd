@@ -3,22 +3,11 @@
   import { app, addPantry, callProxy, toast, track } from '../lib/db.svelte.js';
   import { matchItem } from '../lib/pantry.js';
   import { CONTAINERS, SIZE_UNITS, joinContainer } from '../lib/units.js';
+  import { sizeOf as sizeOfLib, containerOf } from '../lib/packsize.js';
   const mode = app.settings.units === 'metric' ? 'metric' : 'imperial';
-  // the package size from the label ("15.25 oz (432 g)" → 15.25 oz), in your units when the label has them
-  const UNIT = { oz: 'oz', 'fl oz': 'fl oz', floz: 'fl oz', lb: 'lb', lbs: 'lb', g: 'g', gr: 'g', kg: 'kg', ml: 'ml', cl: 'cl', l: 'L', ct: 'ct', count: 'ct', pcs: 'ct', pieces: 'ct', eggs: 'ct' };
-  function sizeOf(q) {
-    const found = [...String(q || '').toLowerCase().matchAll(/([\d]+(?:[.,]\d+)?)\s*(fl\.?\s?oz|floz|oz|lbs?|kg|gr?|ml|cl|l|ct|count|pcs|pieces|eggs)\b/g)]
-      .map((m) => { let n = Number(m[1].replace(',', '.')), u = UNIT[m[2].replace(/\.|\s/g, '').replace('floz', 'fl oz')] || UNIT[m[2]]; if (u === 'cl') { n *= 10; u = 'ml'; } return { n, u }; }).filter((x) => x.u && x.n > 0);
-    return found.find((x) => SIZE_UNITS[mode].includes(x.u)) || found[0] || null;
-  }
-  // what it comes in, from the package info, else a good guess from the kind of food
-  function containerOf(p) {
-    const t = `${(p.packaging_tags || []).join(' ')} ${p.packaging || ''}`.toLowerCase();
-    const pick = [['can', /\bcan\b|\btin\b|en:can|metal/], ['jar', /jar/], ['bottle', /bottle/], ['carton', /carton|tetra/], ['tub', /tub|pot\b/], ['box', /box|cardboard/], ['bag', /bag|pouch|sachet|wrapper/]].find(([, re]) => re.test(t));
-    if (pick) return pick[0];
-    const c = `${(p.categories_tags || []).join(' ')} ${p.product_name || ''}`.toLowerCase();
-    return /canned|beans|soup|tomato-paste|tuna/.test(c) ? 'can' : /milks?\b|juice|broth|stock|eggs/.test(c) ? 'carton' : /cereal|pasta|cracker|cookie|tea/.test(c) ? 'box' : /sauce|ketchup|dressing|oil|vinegar|syrup|drink|water|soda/.test(c) ? 'bottle' : /jam|peanut-butter|spread|salsa|pickle/.test(c) ? 'jar' : /yogurt|ice-cream|cream-cheese|butter/.test(c) ? 'tub' : /chips|snack|rice|flour|sugar|nuts|frozen|bread|coffee/.test(c) ? 'bag' : 'pack';
-  }
+  // package size and container: see lib/packsize.js
+  const sizeOf = (q) => sizeOfLib(q, mode);
+
   // Fill the pantry with the camera: scan barcodes (free product lookup), or snap a photo of a shelf or the fridge
   // (an AI lists what it sees). Everything lands in a list to check before it's added.
   let { onclose } = $props();

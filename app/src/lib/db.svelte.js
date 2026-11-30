@@ -1,4 +1,5 @@
 // Data layer: Supabase auth, loading, live sync, and every write the app makes.
+import { sizeFill } from './packsize.js';
 import { parseAdd } from './pantry.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, APP_URL } from './config.js';
@@ -1036,6 +1037,17 @@ export async function updatePantry(id, patch) {
   if (k >= 0) app.pantry[k] = { ...app.pantry[k], ...patch };
   const { error } = await sb.from('pantry').update(patch).eq('id', id);
   if (error) fail(error);
+}
+/** Pantry rows still missing a package size, with what we'd fill in. */
+export function pantrySizeFills() {
+  const mode = app.settings.units === 'metric' ? 'metric' : 'imperial';
+  return app.pantry.map((p) => ({ p, fill: sizeFill(p, mode) })).filter((x) => x.fill);
+}
+/** Fill in package sizes on older pantry rows. Returns { exact, typical } counts. */
+export async function backfillPantrySizes() {
+  const todo = pantrySizeFills(); let exact = 0, typical = 0;
+  for (const { p, fill } of todo) { await updatePantry(p.id, { amount: fill.amount }); fill.typical ? typical++ : exact++; }
+  return { exact, typical };
 }
 export async function removePantry(ids) {
   ids = [].concat(ids);
