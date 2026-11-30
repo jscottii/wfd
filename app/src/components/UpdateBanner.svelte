@@ -46,15 +46,16 @@
 
 {#if latest && hidden !== latest}
   <div class="upd" role="status">
-    <span class="grow">✨ There's a newer WFD (v{latest}). You're on v{__APP_VERSION__}.</span>
+    <span class="grow">✨ New WFD (v{latest}) is ready</span>
     <button class="small" disabled={busy} onclick={update}>{busy ? 'Updating…' : 'Update'}</button>
     <button class="quiet small" aria-label="Later" onclick={later}>Later</button>
   </div>
 {/if}
 
 <style>
-  .upd { position: fixed; top: env(safe-area-inset-top, 0); left: 0; right: 0; z-index: 250; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: rgba(31, 95, 209, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.15); font-size: 14px; line-height: 1.3; }
+  .upd { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 10px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); z-index: 250; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 999px; background: rgba(31, 95, 209, .5); -webkit-backdrop-filter: blur(14px) saturate(1.4); backdrop-filter: blur(14px) saturate(1.4); border: 1px solid rgba(255, 255, 255, .35); box-shadow: 0 8px 24px rgba(0, 0, 0, .18); color: #fff; font-size: 13px; line-height: 1.25; text-shadow: 0 1px 2px rgba(0,0,0,.25); animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
+  @keyframes pop { from { opacity: 0; transform: translate(-50%, -14px) scale(.9); } to { opacity: 1; transform: translate(-50%, 0) scale(1); } }
   .upd .grow { flex: 1; }
-  .upd button { background: rgba(255,255,255,.92); color: #1f5fd1; border: 0; white-space: nowrap; }
+  .upd button { border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.9); color: #1f5fd1; border: 0; white-space: nowrap; }
   .upd .quiet { background: transparent; color: #fff; text-decoration: underline; }
 </style>

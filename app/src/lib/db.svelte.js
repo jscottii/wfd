@@ -597,7 +597,14 @@ const isoMonday = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0,
 /** The week suggestions belong to: the planned week, else this week. */
 // (on a weekend with no week planned yet, that's the coming week)
 /** The week you're planning: this week on weekdays, next week from Saturday on (or a later week the plan was made for). */
-export const planWeekStart = () => { const t = isoMonday(new Date(Date.now() + ([0, 6].includes(new Date().getDay()) ? 2 : 0) * 864e5)); const w = app.plan.weekOf; return w && w > t ? w : t; };
+export const planWeekStart = () => {
+  // on the last planned day of the week (usually Friday) or later, plan next week; days that are over can't be planned
+  const k = (new Date().getDay() + 6) % 7, last = Number((app.plan.shape || app.settings.planShape || {}).to ?? 4);
+  const t = isoMonday(new Date(Date.now() + (k >= Math.min(last, 5) ? 7 : 0) * 864e5));
+  const w = app.plan.weekOf; return w && w > t ? w : t;
+};
+/** How many days of the week being planned are already over (0 when it's a future week). */
+export const daysPast = () => { const s = new Date(planWeekStart() + 'T00:00'), t = new Date(); t.setHours(0, 0, 0, 0); return Math.max(0, Math.min(7, Math.round((t - s) / 864e5))); };
 export const voteWeek = () => planWeekStart();
 const voterName = () => myName() || app.settings.memberNames?.[app.user?.id] || String(app.user?.email || '').split('@')[0] || 'Someone';
 /** { recipeId: [{ id, name }] } — who in the household wants each recipe this week. */

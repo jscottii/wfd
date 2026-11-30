@@ -3,7 +3,7 @@
   import { swipe } from '../lib/swipe.js';
   import RecipePreview from '../components/RecipePreview.svelte';
   import AdSlot from '../components/AdSlot.svelte';
-  import { planWeekStart, voteWeek, app, saveSettings, itemById, recipeById, saveRecipe, cheapestPrice, savePlan, deletePlan, estimateList, toast, suggestionsFor, upvoteSuggestion, useSuggestion, dropSuggestion, iUpvoted, owned, track, importRecipes } from '../lib/db.svelte.js';
+  import { planWeekStart, daysPast, voteWeek, app, saveSettings, itemById, recipeById, saveRecipe, cheapestPrice, savePlan, deletePlan, estimateList, toast, suggestionsFor, upvoteSuggestion, useSuggestion, dropSuggestion, iUpvoted, owned, track, importRecipes } from '../lib/db.svelte.js';
   import { CUISINES, findIdeas, mealDetail, fromMealDb, findByIngredients } from '../lib/discover.js';
   import { pickMix, recipesNeeded, placeRecipes } from '../lib/mix.js';
   import { conflicts, prefsOf } from '../lib/diet.js';
@@ -21,17 +21,19 @@
   const cartOf = (v) => (String(v || '').startsWith('cart:') ? app.carts.find((c) => c.id === v.slice(5)) || { id: v.slice(5), name: 'Project list' } : null);
   // more dishes in the same meal, after the main (and its side)
   const moreOf = (d, m) => (d[m + '_more'] || []).map((v) => ({ v, r: cartOf(v) ? null : recipeById(v), c: cartOf(v) })).filter((x) => x.r || x.c);
+  // days already over this week can't be planned: start from today
+  let first = $derived(Math.max(shape.from, Math.min(daysPast(), shape.to)));
   let addTo = $state(null);   // { day, meal }: adding another dish there
   // the week, one day at a time: swipe or tap a day to move
   const ymdLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const dateAt = (i) => { const x = new Date(voteWeek() + 'T12:00'); x.setDate(x.getDate() + i); return x; };
   let dayAt = $state((() => { const i = [0, 1, 2, 3, 4, 5, 6].findIndex((k) => ymdLocal(dateAt(k)) === ymdLocal(new Date())); return i; })());
-  $effect(() => { if (dayAt < shape.from || dayAt > shape.to) dayAt = Math.min(Math.max(dayAt, shape.from), shape.to); });
+  $effect(() => { if (dayAt < first || dayAt > shape.to) dayAt = Math.min(Math.max(dayAt, first), shape.to); });
   // swap two meals on this week's plan (the dish, its side and any extras all move together)
   const slotList = () => [...shape.meals, ...(shape.snack ? ['snack'] : [])];
   function swapTargets(at) {
     const out = [];
-    for (const d of days.slice(shape.from, shape.to + 1)) for (const m of slotList()) {
+    for (const d of days.slice(first, shape.to + 1)) for (const m of slotList()) {
       if ((d.day === at.day && m === at.meal) || !d[m]) continue;
       const c = cartOf(d[m]), r = c ? null : recipeById(d[m]);
       if (r || c) out.push({ day: d.day, meal: m, r, label: r ? short(r) : c.name });
@@ -84,7 +86,7 @@
     node.addEventListener('touchmove', tm, { passive: false }); node.addEventListener('contextmenu', cm);
     return { update(np) { p = np; }, destroy() { end(); node.removeEventListener('pointerdown', down); node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', end); node.removeEventListener('touchmove', tm); node.removeEventListener('contextmenu', cm); } };
   }
-  const goDay = (n) => { const k = dayAt + n; if (k >= shape.from && k <= shape.to) dayAt = k; };
+  const goDay = (n) => { const k = dayAt + n; if (k >= first && k <= shape.to) dayAt = k; };
   const dayHas = (d) => [...shape.meals, ...(shape.snack ? ['snack'] : [])].some((m) => d[m]);
   function addMore(v) { const d = days.find((x) => x.day === addTo.day), m = addTo.meal; if (!d[m]) d[m] = v; else d[m + '_more'] = [...(d[m + '_more'] || []), v]; days = [...days]; manual = true; }
   function dropMore(d, m, v) { d[m + '_more'] = (d[m + '_more'] || []).filter((x) => x !== v); if (!d[m + '_more'].length) delete d[m + '_more']; days = [...days]; manual = true; }
@@ -116,7 +118,7 @@
     // sides (rice, bread…) aren't placed on their own; they ride along with a main
     const g = { breakfast: [], snack: [], main: [], side: [] };
     recipes.forEach((r) => (g[kind(r)] || g.main).push(r));
-    placeRecipes(all.slice(shape.from, shape.to + 1), g, shape.meals, shape.snack, repeatN());
+    placeRecipes(all.slice(first, shape.to + 1), g, shape.meals, shape.snack, repeatN());
     return all;
   }
   function reshape(patch) {
@@ -314,7 +316,7 @@
   const budget = $derived(Number(app.settings.weeklyBudget) || 0);
   // the week at a glance: average per day for one person, from the meals placed in the grid
   let weekN = $derived.by(() => {
-    const ds = days.slice(shape.from, shape.to + 1), slots = [...shape.meals, ...(shape.snack ? ['snack'] : [])];
+    const ds = days.slice(first, shape.to + 1), slots = [...shape.meals, ...(shape.snack ? ['snack'] : [])];
     let kcal = 0, protein = 0, carbs = 0, fat = 0, counted = 0, missing = 0, offGoal = 0, withFood = 0;
     for (const d of ds) {
       let any = false;
@@ -409,7 +411,7 @@
       meal{shape.meals.length === 1 ? '' : 's'} a day for
       <input class="inl" type="number" min="1" max={app.settings.audience === 'group' ? 500 : 20} value={household} onchange={(e) => { setHousehold(e.currentTarget.value); days = autoFill(picked, household); }} style="width:3.4em" />
       {household === 1 ? 'person' : 'people'},
-      <select class="inl" value={shape.from} onchange={(e) => reshape({ from: +e.currentTarget.value })}>{#each D3 as d, i}<option value={i}>{d}</option>{/each}</select>–<select class="inl" value={shape.to} onchange={(e) => reshape({ to: +e.currentTarget.value })}>{#each D3 as d, i}{#if i >= shape.from}<option value={i}>{d}</option>{/if}{/each}</select>.
+      <select class="inl" value={shape.from} onchange={(e) => reshape({ from: +e.currentTarget.value })}>{#each D3 as d, i}<option value={i}>{d}</option>{/each}</select>–<select class="inl" value={shape.to} onchange={(e) => reshape({ to: +e.currentTarget.value })}>{#each D3 as d, i}{#if i >= shape.from}<option value={i}>{d}</option>{/if}{/each}</select>.{#if first > shape.from} <span class="small muted">{D3.slice(shape.from, first).join(', ')} {first - shape.from === 1 ? 'is' : 'are'} already over, so this week starts {D3[first]}.</span>{/if}
     </p>
     <div class="row" style="gap:4px;margin:4px 0 6px">
       {#each ['breakfast', 'lunch', 'dinner'] as m}<button class="chip" class:on={shape.meals.includes(m)} onclick={() => toggleMeal(m)}>{m[0].toUpperCase() + m.slice(1)}</button>{/each}
@@ -480,25 +482,25 @@
       <h3 style="margin:0">Which meal, which day</h3>
       <p class="small muted" style="margin:4px 0 10px">We spread your recipes out. Swipe left or right for the next day, or tap a day. Tap a meal to see the recipe or change it. To move a meal to another day, press and hold it, then drag it onto that day. <span class="pill">leftovers</span> means you cooked it earlier in the week.</p>
       <div class="dstrip" role="tablist">
-        {#each days.slice(shape.from, shape.to + 1) as d, di}
-          {@const k = shape.from + di}
+        {#each days.slice(first, shape.to + 1) as d, di}
+          {@const k = first + di}
           <button role="tab" data-dropday={d.day} aria-selected={k === dayAt} class:on={k === dayAt} onclick={() => (dayAt = k)}><span>{d.day.slice(0, 3)}</span><b>{dateAt(k).getDate()}</b><i class:has={dayHas(d)}></i></button>
         {/each}
       </div>
       <div class="dnav">
-        <button class="ghost arrow" aria-label="Day before" disabled={dayAt <= shape.from} onclick={() => goDay(-1)}>‹</button>
+        <button class="ghost arrow" aria-label="Day before" disabled={dayAt <= first} onclick={() => goDay(-1)}>‹</button>
         <h3 class="grow" style="margin:0;text-align:center">{dateAt(dayAt).toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })}</h3>
         <button class="ghost arrow" aria-label="Next day" disabled={dayAt >= shape.to} onclick={() => goDay(1)}>›</button>
       </div>
-      <div class="week" use:swipe={{ left: dayAt < shape.to ? () => goDay(1) : null, right: dayAt > shape.from ? () => goDay(-1) : null }}>
-        {#each days.slice(shape.from, shape.to + 1) as d, di}{#if shape.from + di === dayAt}
+      <div class="week" use:swipe={{ left: dayAt < shape.to ? () => goDay(1) : null, right: dayAt > first ? () => goDay(-1) : null }}>
+        {#each days.slice(first, shape.to + 1) as d, di}{#if first + di === dayAt}
           {@const dayN = [...shape.meals, ...(shape.snack ? ['snack'] : [])].flatMap((m) => [d[m] ? recipeById(d[m]) : null, sideOf(d, m), ...moreOf(d, m).map((x) => x.r)]).filter(Boolean).map((r) => nutritionOf(r)).filter((n) => n?.ok)}
           <div class="wday">
             {#if dayN.length}<p class="small muted dtot" title="Estimated, one serving of each meal">{dayN.reduce((a, n) => a + n.kcal, 0)} cal · {dayN.reduce((a, n) => a + n.protein, 0)} g protein for the day</p>{/if}
             <div class="wslots">
               {#each [...shape.meals, ...(shape.snack ? ['snack'] : [])] as m}
                 {@const r = d[m] ? recipeById(d[m]) : null}
-                {@const before = r && days.slice(shape.from, shape.from + di).some((x) => SLOTS.some((s) => x[s] === r.id))}
+                {@const before = r && days.slice(first, first + di).some((x) => SLOTS.some((s) => x[s] === r.id))}
                 {@const pc = cartOf(d[m])}
                 <div class="mealbox" class:empty={!d[m]} class:multi={d[m] && (sideOf(d, m) || moreOf(d, m).length)}>
                 {#if pc}
