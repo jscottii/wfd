@@ -17,7 +17,7 @@
   import Weeks from './Weeks.svelte';
   import Calendar from '../components/Calendar.svelte';
   import { ui } from '../lib/ui.svelte.js';
-  import FindRecipes from '../components/FindRecipes.svelte';
+  import MealPicker from '../components/MealPicker.svelte';
   let finding = $state(false);
   import { trip, planTrip, chosen as tripPlan } from '../lib/trip.svelte.js';
   let { go } = $props();
@@ -214,7 +214,11 @@
   let unchanged = $derived(JSON.stringify(Object.keys(sel).filter((k) => sel[k]).sort()) === JSON.stringify(app.recipes.filter((r) => r.active).map((r) => r.id).sort())
     && JSON.stringify($state.snapshot(days)) === JSON.stringify(app.plan.days || []) && Number(household) === Number(app.plan.household));
   let est = $derived.by(() => {
-    const e = estimateList({ days, household, shape, selected: Object.keys(sel).filter((k) => sel[k]) });
+    // while you're still picking, the week repeats the few recipes you have to fill every slot; count each
+    // one only as often as it would really be made (your repeat setting) so the number doesn't balloon
+    const seen = {};
+    const capped = days.map((d) => { const x = { ...d }; for (const m of SLOTS) if (x[m]) { seen[x[m]] = (seen[x[m]] || 0) + 1; if (seen[x[m]] > repeatN()) x[m] = ''; } return x; });
+    const e = estimateList({ days: capped, household, shape, selected: Object.keys(sel).filter((k) => sel[k]) });
     const t = unchanged && trip.result && !trip.result.empty ? tripPlan() : null;
     return t ? { ...e, total: t.groceries, exact: true } : e;
   });
@@ -330,15 +334,15 @@
   <AdSlot slot="plan" format="banner" />
   <div class="card">
     <h3 style="margin:0">What's for dinner this week?</h3>
-    <p class="small muted" style="margin:4px 0 8px">That's {needN.main} lunch/dinner recipe{needN.main === 1 ? '' : 's'}{needN.breakfast ? `, ${needN.breakfast} breakfast${needN.breakfast === 1 ? '' : 's'}` : ''}{needN.snack ? `, ${needN.snack} snack${needN.snack === 1 ? '' : 's'}` : ''} — each one cooked once and eaten up to twice.</p>
+    <p class="small muted" style="margin:4px 0 8px">That's {needN.main} lunch/dinner recipe{needN.main === 1 ? '' : 's'}{needN.breakfast ? `, ${needN.breakfast} breakfast${needN.breakfast === 1 ? '' : 's'}` : ''}{needN.snack ? `, ${needN.snack} snack${needN.snack === 1 ? '' : 's'}` : ''} — {repeatN() === 1 ? 'a different one at every meal.' : repeatN() >= 3 ? 'each one eaten up to three times.' : 'each one cooked once and eaten up to twice.'}</p>
     {#if app.pantry.length}
       <p class="small" style="margin:0 0 8px">Cook from what's in your pantry first?
         <button class="chip" class:on={usePantry === true} onclick={() => { usePantry = true; if (how === 'auto') pickForMe(); }}>Yes</button>
         <button class="chip" class:on={usePantry === false} onclick={() => { usePantry = false; if (how === 'auto') pickForMe(); }}>No</button></p>
     {/if}
     <div class="row" style="gap:6px">
-      <button class:ghost={how !== 'mine'} onclick={() => (how = 'mine')}>🔎 I'll pick</button>
-      <button class="pickfor" class:ghost={how !== 'auto'} onclick={() => pickForMe()}>✨ Pick for me</button>
+      <button class="howbtn" class:ghost={how !== 'mine'} onclick={() => (how = 'mine')}>🔎 I'll pick</button>
+      <button class="pickfor howbtn" class:ghost={how !== 'auto'} onclick={() => pickForMe()}>✨ Pick for me</button>
     </div>
     {#if how === 'auto'}<label class="row small" style="gap:6px;margin:6px 0 0"><input type="checkbox" bind:checked={autoSides} onchange={() => saveSettings({ autoSides })} /> Add a side (rice, bread, potatoes…) to light lunches and dinners</label>{/if}
 
@@ -371,13 +375,7 @@
     {/if}
 
     {#if how === 'mine'}
-      <div style="margin-top:10px">
-        {#if app.recipes.length}
-          <p class="small muted" style="margin:0 0 4px">Your saved recipes</p>
-          {#each app.recipes as r (r.id)}<button class="chip" class:on={sel[r.id]} onclick={() => toggle(r.id)}>{sel[r.id] ? '✓ ' : ''}{short(r)}</button>{/each}
-        {/if}
-        <FindRecipes onadd={(r) => { if (!sel[r.id]) toggle(r.id); }} />
-      </div>
+      <MealPicker {sel} {toggle} need={needN} {kind} />
     {:else if how === 'auto'}
       <div style="margin-top:10px">
         <p class="small" style="margin:0 0 4px"><b>Cuisines this week</b> <span class="muted">(pick any — none means anything goes)</span></p>
@@ -483,6 +481,7 @@
 </div>
 
 <style>
+  .howbtn { flex: 1; font-size: 16px; padding: 12px; }
   .estbar { position: sticky; top: 6px; z-index: 5; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; width: 100%; justify-content: flex-start; text-align: left; background: var(--accent-soft); color: var(--ink); border: 1px solid var(--accent); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; font-weight: 400; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
   .estbar b { color: var(--accent-dark, var(--accent)); }
   .keep { font-size: 20px; color: var(--muted); padding: 4px 8px; }
