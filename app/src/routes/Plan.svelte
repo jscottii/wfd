@@ -18,6 +18,7 @@
   import Calendar from '../components/Calendar.svelte';
   import { ui } from '../lib/ui.svelte.js';
   import MealPicker from '../components/MealPicker.svelte';
+  import HouseVotes from '../components/HouseVotes.svelte';
   let finding = $state(false);
   import { trip, planTrip, chosen as tripPlan } from '../lib/trip.svelte.js';
   let { go } = $props();
@@ -61,6 +62,17 @@
   let sel = $state(Object.fromEntries(app.recipes.filter((r) => r.active || onPlan.has(r.id)).map((r) => [r.id, true])));
   let household = $state(Number(app.plan.household || app.settings.householdSize) || 3);
   let days = $state(app.plan.days?.length ? app.plan.days.map((d) => ({ ...d })) : autoFill(app.recipes.filter((r) => r.active), household));
+  // when the week changes somewhere else (a meal added to one day from a recipe, or someone else in the household), show it here
+  let lastPlanDays = app.plan.days;
+  $effect(() => {
+    const pd = app.plan.days;
+    if (pd === lastPlanDays) return;
+    lastPlanDays = pd;
+    if (pd?.length && JSON.stringify(pd) !== JSON.stringify($state.snapshot(days))) {
+      days = pd.map((d) => ({ ...d }));
+      pd.forEach((d) => SLOTS.forEach((m) => { if (d[m]) sel[d[m]] = true; }));
+    }
+  });
   let msg = $state(''), err = $state(''), saving = $state(false);
   let pantry = $state(''), sourceUrl = $state('');
 
@@ -307,6 +319,8 @@
   {#if picked.length && how !== 'mine' && how !== 'auto'}
     <button class="estbar" onclick={() => go('trip')} title="Open the shopping list">🛒 <span>Shopping list so far: <b>about ${Math.round(est.total)}</b></span><span class="small muted">{est.items} item{est.items === 1 ? '' : 's'}{est.exact ? ' · same as your trip' : est.guessed ? ` · ${est.guessed} at typical prices` : ''}</span>{#if budget}<span class="small" class:warn={est.total > budget}>{est.total > budget ? `$${Math.round(est.total - budget)} over your $${budget} budget` : `$${Math.round(budget - est.total)} under budget`}</span>{/if}</button>
   {/if}
+
+  <HouseVotes {sel} {toggle} />
 
   <div class="card">
     <h3 style="margin:0">Who's eating, and when</h3>

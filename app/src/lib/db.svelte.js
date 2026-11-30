@@ -548,6 +548,33 @@ export async function savePlan({ household, shape, days, selected, startNewWeek,
   }
 }
 
+// ── household: suggest meals together, add one meal at a time ──
+const isoMonday = (d = new Date()) => { const x = new Date(d); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
+/** The week suggestions belong to: the planned week, else this week. */
+// (on a weekend with no week planned yet, that's the coming week)
+export const voteWeek = () => app.plan.weekOf || isoMonday(new Date(Date.now() + ([0, 6].includes(new Date().getDay()) ? 2 : 0) * 864e5));
+const voterName = () => myName() || app.settings.memberNames?.[app.user?.id] || String(app.user?.email || '').split('@')[0] || 'Someone';
+/** { recipeId: [{ id, name }] } — who in the household wants each recipe this week. */
+export function votes() { return app.settings.votes?.[voteWeek()] || {}; }
+export const iVoted = (rid) => (votes()[rid] || []).some((v) => v.id === app.user?.id);
+export async function toggleVote(rid) {
+  const wk = voteWeek(), all = { ...(app.settings.votes || {}) };
+  for (const k of Object.keys(all)) if (k < isoMonday(new Date(Date.now() - 21 * 864e5))) delete all[k];   // keep the last few weeks only
+  const w = { ...(all[wk] || {}) }, list = (w[rid] || []).filter((v) => v.id !== app.user?.id);
+  if (!iVoted(rid)) list.push({ id: app.user?.id, name: voterName() });
+  if (list.length) w[rid] = list; else delete w[rid];
+  all[wk] = w;
+  await saveSettings({ votes: all });
+  track(list.some((v) => v.id === app.user?.id) ? 'meal_vote' : 'meal_unvote', {});
+}
+/** Put one recipe on one day and meal of this week, without planning the rest. */
+export async function addToWeek(rid, dayIndex, slot) {
+  const hh = Number(app.plan.household) || Number(app.settings.householdSize) || 3;
+  const base = app.plan.days?.length ? app.plan.days : ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map((d) => ({ day: d, people: hh, breakfast: '', lunch: '', dinner: '', snack: '' }));
+  const days = base.map((d, i) => (i === dayIndex ? { ...d, [slot]: rid } : { ...d }));
+  await savePlan({ household: hh, days, selected: app.recipes.filter((r) => r.active).map((r) => r.id).concat(rid) });
+  track('meal_add_one', { slot });
+}
 export async function setRecipeActive(id, active) {
   const { error } = await sb.from('recipes').update({ active }).eq('id', id);
   if (error) fail(error);

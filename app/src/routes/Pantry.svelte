@@ -9,10 +9,14 @@
   import { app, addPantry, updatePantry, removePantry, toast, isGuest, listOnly } from '../lib/db.svelte.js';
   import { parseAdd, daysLeft, covers, placeFor, useByFor } from '../lib/pantry.js';
   import { suggest, learn, loadIngredients } from '../lib/fuzzy.js';
+  import { pantryMatch, familyOf, completions } from '../lib/foodcats.js';
   learn(app.items.map((i) => i.name)); loadIngredients();
   // suggestions for the item being typed (the text after the last comma or new line)
   const lastPart = (t) => (String(t).split(/[\n,;]/).pop() || '').replace(/^\s*(?:\d+(?:[./]\d+)?|[½¼¾⅓⅔]|half(?: a)?|a|an)\s*(?:lbs?|pounds?|oz|bags?|cans?|jars?|boxes?|packs?|bunch(?:es)?|dozen|cups?|gallons?|bottles?)?\.?\s*(?:of\s+)?/i, '').trim();
   let ideasFor = $derived(lastPart(text).length >= 3 ? suggest(lastPart(text), [...new Set(app.items.map((i) => i.name))], 4).filter((n) => n.toLowerCase() !== lastPart(text).toLowerCase()) : []);
+  // finish the word you're typing: your usual items and everyday ingredients, as you type
+  let typedNow = $derived(lastPart(text));
+  let fills = $derived(typedNow.length >= 1 ? completions(typedNow, [...app.items.map((i) => i.name), ...app.pantry.map((p) => p.name)], 6) : []);
   function pickIdea(n) { const parts = text.split(/([\n,;])/); const last = parts.pop(); const lead = last.match(/^\s*(?:\d+(?:[./]\d+)?|[½¼¾⅓⅔]|half(?: a)?|a|an)?\s*(?:lbs?|pounds?|oz|bags?|cans?|jars?|boxes?|packs?|bunch(?:es)?|dozen|cups?|gallons?|bottles?)?\.?\s*(?:of\s+)?/i)?.[0] || ''; text = parts.join('') + lead + n + ', '; }
   import { showAmount, splitContainer, joinContainer, UNIT_CHOICES, CONTAINERS, SIZE_UNITS } from '../lib/units.js';
   const relative = $derived(app.settings.units === 'relative');
@@ -32,7 +36,9 @@
   let text = $state(''), busy = $state(false), err = $state(''), q = $state(''), editing = $state(''), showQuick = $state(false);
   let preview = $derived(text.trim() ? parseAdd(text, app.items) : []);
   let soon = $derived(app.pantry.filter((p) => { const d = daysLeft(p.use_by); return d != null && d <= 3; }).sort((a, b) => (a.use_by || '').localeCompare(b.use_by || '')));
-  let shown = $derived(app.pantry.filter((p) => !q || p.name.toLowerCase().includes(q.toLowerCase())));
+  // search by name, or by kind of food: "pasta" finds rigatoni and pappardelle, "veggies" finds spinach and carrots
+  let shown = $derived(app.pantry.filter((p) => !q || pantryMatch(p.name, q)));
+  let fam = $derived(q.trim() ? familyOf(q) : null);
   let byPlace = $derived(PLACES.map(([k, label]) => ({ k, label, rows: shown.filter((p) => (p.place || 'pantry') === k).sort((a, b) => a.name.localeCompare(b.name)) })).filter((g) => g.rows.length));
   // your usual items not in the pantry yet, by aisle
   let quick = $derived.by(() => {
@@ -80,7 +86,9 @@
     {/if}
   {/if}
 
-  {#if app.pantry.length > 8}<input placeholder="Search your pantry" bind:value={q} style="margin:8px 0" />{/if}
+  {#if app.pantry.length > 3}<input type="search" placeholder="🔎 Search your pantry, e.g. pasta, cheese, veggies" bind:value={q} style="margin:8px 0" />
+    {#if q.trim()}<p class="small" style="margin:-4px 0 8px">{shown.length ? `${fam ? `Your ${fam}` : 'Found'}: ${shown.slice(0, 6).map((p) => p.name).join(', ')}${shown.length > 6 ? ` and ${shown.length - 6} more` : ''}` : `No ${fam || `“${q.trim()}”`} in your pantry.`}</p>{/if}
+  {/if}
   {#if !app.pantry.length && !adding}
     <div class="note">Your pantry is empty. Tap the round <b>WFD</b> button below to add the 10–20 things you always have.</div>
   {/if}
@@ -128,7 +136,8 @@
     <label class="f">Add what you have — separate with commas or new lines
       <textarea bind:value={text} rows="2" placeholder="2 lb chicken thighs, rice, half a bag of spinach, 1 dozen eggs" autocomplete="off" autocorrect="on" spellcheck="true"></textarea>
     </label>
-    {#if ideasFor.length}<div class="row" style="gap:4px;margin:-4px 0 8px"><span class="small muted">Did you mean</span>{#each ideasFor as n}<button type="button" class="chip" onclick={() => pickIdea(n)}>{n}</button>{/each}</div>{/if}
+    {#if fills.length}<div class="fills" role="listbox" aria-label="Suggestions">{#each fills as n}<button type="button" role="option" aria-selected="false" class="chip" onclick={() => pickIdea(n)}>{n}</button>{/each}</div>
+    {:else if ideasFor.length}<div class="row" style="gap:4px;margin:-4px 0 8px"><span class="small muted">Did you mean</span>{#each ideasFor as n}<button type="button" class="chip" onclick={() => pickIdea(n)}>{n}</button>{/each}</div>{/if}
     {#if preview.length}
       <div class="row" style="gap:4px;margin-bottom:8px">
         {#each preview as r}<span class="pill" class:live={r.item_id}>{r.amount ? showAmount(r.amount, mode) + ' ' : ''}{r.name}{r.item_id ? '' : ' (new)'}{r.fixedFrom ? ` ← “${r.fixedFrom}”` : ''}</span>{/each}
@@ -161,6 +170,7 @@
 </div>
 
 <style>
+  .fills { display: flex; gap: 6px; overflow-x: auto; margin: -4px 0 8px; padding-bottom: 2px; scrollbar-width: none; } .fills .chip { flex: none; font-size: 15px; padding: 7px 12px; }
   .soonline { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent-dark); border-radius: 12px; padding: 9px 12px; margin: 4px 0 10px; font-size: 14px; }
   .soonline button { padding: 2px 6px; font-weight: 600; }
   .pl-sec > summary { cursor: pointer; display: flex; gap: 6px; align-items: center; list-style: none; }

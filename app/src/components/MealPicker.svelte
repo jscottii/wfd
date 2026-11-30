@@ -3,7 +3,7 @@
   // filters by cuisine and main ingredient, and suggests recipes that go well with what you've already
   // picked (shared ingredients = less to buy and waste; a different protein or cuisine = variety).
   import { untrack } from 'svelte';
-  import { app, importRecipes, importRecipeUrl, toast, recipeCost as costOf, overlapOf } from '../lib/db.svelte.js';
+  import { app, importRecipes, importRecipeUrl, toast, recipeCost as costOf, overlapOf, votes, iVoted, toggleVote } from '../lib/db.svelte.js';
   import { ui } from '../lib/ui.svelte.js';
   import { CUISINES, findIdeas, mealDetail, fromMealDb } from '../lib/discover.js';
   import { conflicts, prefsOf } from '../lib/diet.js';
@@ -57,7 +57,7 @@
     && (!q.trim() || textOf(r).toLowerCase().includes(q.trim().toLowerCase()));
 
   // your saved recipes for this tab
-  let mine = $derived(app.recipes.filter((r) => kind(r) === tab && fits(r)).sort((a, b) => (sel[b.id] ? 1 : 0) - (sel[a.id] ? 1 : 0)));
+  let mine = $derived(app.recipes.filter((r) => kind(r) === tab && fits(r)).sort((a, b) => (sel[b.id] ? 1 : 0) - (sel[a.id] ? 1 : 0) || (votes()[b.id]?.length || 0) - (votes()[a.id]?.length || 0)));
 
   // new ideas from the recipe collection (with ingredients fetched so they can be matched and paired)
   let ideas = $state([]), details = $state({}), loading = $state(false), busy = $state('');
@@ -128,7 +128,9 @@
       {#if c}<span class="small">≈ {money(c.total)} to make · ${c.perServing.toFixed(2)}/serving</span>{:else if opts.idea}<span class="small muted">Price shows once added</span>{/if}
       {#if r.ing?.length}<MealFacts {r} compact />{/if}
       {#if opts.why}<span class="why">🤝 {opts.why.join(' · ')}</span>{/if}
+      {#if !opts.idea && votes()[r.id]?.length}<span class="small voted">👍 {votes()[r.id].map((v) => (v.id === app.user?.id ? 'you' : v.name)).join(', ')}</span>{/if}
     </div>
+    {#if !opts.idea && app.members.length > 1}<button class="quiet vote" class:on={iVoted(r.id)} aria-pressed={iVoted(r.id)} onclick={() => toggleVote(r.id).catch((e) => toast(e.message))}>{iVoted(r.id) ? '👍 Suggested' : '👍 Suggest to the house'}</button>{/if}
     {#if opts.idea}
       <button class="madd" onclick={() => addIdea(opts.idea)} disabled={!!busy}>{#if busy === opts.idea.id}<span class="spinner"></span>{:else}+ Add to week{/if}</button>
     {:else}
@@ -273,5 +275,7 @@
   .pkimg img { width: 100%; height: 100%; object-fit: cover; }
   .pk b { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .pkb { display: flex; gap: 2px; } .pkb button { padding: 4px 10px; font-size: 16px; } .pkb .kept { color: #d6336c; }
+  .voted { color: var(--accent-dark, var(--accent)); font-weight: 600; }
+  .vote { margin: 0 10px 8px; padding: 4px; font-size: 13.5px; } .vote.on { color: var(--accent); font-weight: 700; }
   .browse { width: 100%; margin-top: 10px; padding: 12px; font-size: 16px; }
 </style>

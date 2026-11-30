@@ -30,18 +30,63 @@
     Object.assign(row, p, { looking: false, name: p.name || '' });
     found = [...found];
   }
+  // Phones differ a lot here, so: the browser's own barcode reader when it has one (Android Chrome), else ZXing tuned
+  // for grocery barcodes; a sharper camera stream with continuous focus; and two fallbacks that always work:
+  // a photo of the barcode, or typing the numbers.
+  const RETAIL = ['ean_13', 'upc_a', 'ean_8', 'upc_e', 'code_128'];
+  let stream = null, timer = 0, typed = $state('');
+  async function zxing() {
+    const [{ BrowserMultiFormatReader }, { DecodeHintType, BarcodeFormat }] = await Promise.all([import('@zxing/browser'), import('@zxing/library')]);
+    const hints = new Map([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.EAN_13, BarcodeFormat.UPC_A, BarcodeFormat.EAN_8, BarcodeFormat.UPC_E, BarcodeFormat.CODE_128]], [DecodeHintType.TRY_HARDER, true]]);
+    return new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 120 });
+  }
+  async function nativeDetector() {
+    try { if (!('BarcodeDetector' in window)) return null; const ok = await window.BarcodeDetector.getSupportedFormats(); const f = RETAIL.filter((x) => ok.includes(x)); return f.length ? new window.BarcodeDetector({ formats: f }) : null; } catch { return null; }
+  }
   async function startCamera() {
     err = ''; busy = 'cam';
     try {
-      const { BrowserMultiFormatReader } = await import('@zxing/browser');
-      const reader = new BrowserMultiFormatReader();
-      controls = await reader.decodeFromConstraints({ video: { facingMode: { ideal: 'environment' } } }, video, (res) => { if (res) onCode(res.getText()); });
+      if (!navigator.mediaDevices?.getUserMedia) throw new Error('This browser can’t use the camera here. Use “Photo of the barcode” below instead.');
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      video.srcObject = stream; video.muted = true; video.setAttribute('playsinline', ''); video.setAttribute('autoplay', '');
+      await video.play();
+      try { await stream.getVideoTracks()[0].applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch {}
       running = true;
-    } catch (e) { err = /Permission|NotAllowed/i.test(e?.name + e?.message) ? 'Camera access was blocked — allow the camera for this site in your settings.' : 'Couldn’t start the camera: ' + (e?.message || e); }
+      const det = await nativeDetector();
+      if (det) {
+        const loop = async () => { if (!running) return; try { const [c] = await det.detect(video); if (c?.rawValue) onCode(c.rawValue); } catch {} timer = setTimeout(loop, 150); };
+        loop();
+      } else {
+        controls = await (await zxing()).decodeFromVideoElement(video, (res) => { if (res) onCode(res.getText()); });
+      }
+      track('barcode_camera', { native: !!det });
+    } catch (e) {
+      stopCamera();
+      err = /Permission|NotAllowed/i.test(e?.name + e?.message) ? 'Camera access was blocked. Allow the camera for wfdmeals.app in your phone’s settings, or use “Photo of the barcode” below.' : (e?.message || String(e));
+    }
     busy = '';
   }
-  function stopCamera() { try { controls?.stop(); } catch {} controls = null; running = false; }
+  function stopCamera() {
+    running = false; clearTimeout(timer);
+    try { controls?.stop(); } catch {} controls = null;
+    try { stream?.getTracks().forEach((t) => t.stop()); } catch {} stream = null;
+    if (video) video.srcObject = null;
+  }
   onDestroy(stopCamera);
+  // a still photo of a barcode: works on every phone, even where the live camera doesn't
+  async function onBarcodePhoto(e) {
+    const file = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (!file) return;
+    err = ''; busy = 'bphoto';
+    try {
+      let code = '';
+      const det = await nativeDetector();
+      if (det) { const [c] = await det.detect(await createImageBitmap(file)); code = c?.rawValue || ''; }
+      if (!code) { const url = URL.createObjectURL(file); try { code = (await (await zxing()).decodeFromImageUrl(url)).getText(); } catch {} URL.revokeObjectURL(url); }
+      if (code) onCode(code); else err = 'Couldn’t read a barcode in that photo. Get close so the barcode fills most of the picture, with good light, or type the numbers.';
+    } catch (x) { err = x.message; }
+    busy = '';
+  }
+  function addTyped(e) { e.preventDefault(); const c = typed.replace(/\D/g, ''); if (c.length < 6) { err = 'Type the numbers under the barcode (usually 12 or 13 digits).'; return; } err = ''; onCode(c); typed = ''; }
   $effect(() => { if (tab !== 'barcode') stopCamera(); });
 
   // ---- photo of a shelf / fridge ----
@@ -91,10 +136,14 @@
 
     {#if tab === 'barcode'}
       <div class="cam">
-        <video bind:this={video} playsinline muted></video>
+        <video bind:this={video} playsinline muted autoplay></video>
         {#if !running}<button class="cam-start" onclick={startCamera} disabled={busy === 'cam'}>{#if busy === 'cam'}<span class="spinner"></span>{/if} Start camera</button>{:else}<span class="cam-aim" aria-hidden="true"></span>{/if}
       </div>
-      <p class="small muted" style="margin:6px 0 0">Hold each package's barcode in the box — it beeps (buzzes) when it reads one. Scan the same item twice to count 2.</p>
+      <p class="small muted" style="margin:6px 0 0">Hold each barcode flat in the box, about a hand's length away. It buzzes when it reads one. Scan the same item twice to count 2.</p>
+      <div class="row" style="gap:6px;margin-top:8px">
+        <label class="photo-btn ghostish"><input type="file" accept="image/*" capture="environment" onchange={onBarcodePhoto} hidden />{#if busy === 'bphoto'}<span class="spinner"></span> Reading…{:else}📷 Photo of the barcode{/if}</label>
+      </div>
+      <form class="row" style="gap:6px;margin-top:8px;flex-wrap:nowrap" onsubmit={addTyped}><input class="grow" inputmode="numeric" bind:value={typed} placeholder="Or type the barcode numbers" /><button class="ghost" disabled={!typed.trim()}>Look up</button></form>
     {:else if !app.canVision}
       <p class="small">Snapping a photo of a whole shelf needs photo recognition, which isn't switched on for WFD yet. Barcode scanning works now.</p>
       <button class="ghost" onclick={() => (tab = 'barcode')}>▦ Scan barcodes instead</button>

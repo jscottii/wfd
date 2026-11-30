@@ -5,6 +5,14 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.29.0 — Nov 29, 2026
+- **Pick meals together:** anyone in your household can open a recipe and tap 👍 Suggest for this week. Plan shows "What the house wants" with who suggested what. Add a suggestion to a day or to this week's picks, or invite your household if it's just you.
+- **Add just one meal:** open any recipe and tap 📅 Add to a day to put it on one day's breakfast, lunch or dinner. No need to plan the whole week.
+- **Barcode scanning is more reliable:** uses the phone's own barcode reader when it has one, a sharper camera with continuous focus, and is tuned for grocery barcodes. If the live camera won't read, take a photo of the barcode or type the numbers.
+- **Pantry search by kind of food:** search "pasta" to see your rigatoni and pappardelle, or "cheese", "veggies", "beans" and more.
+- **Autocomplete when adding to the pantry:** as you type, tap a suggestion to finish the word.
+- The Plan page now updates when a meal is added from elsewhere.
+
 ## 1.28.0 — Nov 29, 2026
 - **Pick for me works like I'll pick:** the same summary, big cuisine buttons, this week's picks as cards (♥ the ones to keep, then repick the rest) and "Swap in something else" with suggestions.
 - **Extra meals:** if you pick more recipes than the week needs (or lower the number of meals), the summary shows how many extra you have.
