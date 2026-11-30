@@ -1,7 +1,7 @@
 <script>
   // The round WFD button in the middle of the bottom bar. Tap it for the things you can add from this page.
   import { app, addExtras, addStaples, toast, isGuest, listOnly } from '../lib/db.svelte.js';
-  import { ui } from '../lib/ui.svelte.js';
+  import { ui, openCart } from '../lib/ui.svelte.js';
   import { trip } from '../lib/trip.svelte.js';
   let { page, go } = $props();
   const wide = matchMedia('(min-width: 900px)');
@@ -20,11 +20,12 @@
     receipt: ['receipt', '🧾', 'Scan a receipt'],
     ahead: ['ahead', '📅', 'Plan ahead'],
     staple: ['staple', '⭐', 'Edit staples', 'trip'],
+    newcart: ['newcart', '🛍️', 'New shopping cart'],
     soon: ['soon', '⏰', 'Use what expires soon', 'plan'],
   };
   // at most three, and only what fits the page you're on
   const BY_PAGE = {
-    plan: ['pick', 'recipe', 'ahead'],
+    plan: ['pick', 'recipe', 'newcart'],
     trip: ['list', 'staple', 'lists'],
     pantry: ['pantry', 'scan', 'soon'],
     recipes: ['recipe', 'find', 'write'],
@@ -40,6 +41,7 @@
     if (id === 'list') { quick = true; return; }
     if (id === 'lists') { ui.cartPicker = true; return; }
     if (id === 'receipt') { ui.receipt = true; return; }
+    if (id === 'newcart') { openCart('new'); go('trip'); return; }
     if (id === 'ahead') { ui.calendar = true; window.scrollTo(0, 0); return; }
     if (where && where !== page) go(where);
     ui.act = id;   // the page picks this up and opens the right form
