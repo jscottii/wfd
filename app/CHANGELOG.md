@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.40.1 - Nov 29, 2026
+- On Plan, "Add another dish" is now a small + in the corner of each planned meal, so the meals themselves stand out. Side suggestions under a meal are smaller too.
+
 ## 1.40.0 - Nov 29, 2026
 - Swap two meals on the week's plan. Tap a meal and pick "Swap with another day" to see the week's other meals and trade places with one. Or press and hold a meal, then drag it onto a day in the strip at the top. The side and any extra dishes move with it, and Undo puts it back.
 - When you change a meal, swapping and project lists now come first, before the recipe list. Your project lists show as buttons, and "New project list" puts the new one right on that meal.

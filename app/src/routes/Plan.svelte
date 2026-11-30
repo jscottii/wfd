@@ -499,7 +499,8 @@
                 {@const before = r && days.slice(shape.from, shape.from + di).some((x) => SLOTS.some((s) => x[s] === r.id))}
                 {@const pc = cartOf(d[m])}
                 {#if pc}
-                  <div class="wslot projslot" use:dragMeal={{ day: d.day, meal: m, on: true }}>
+                  <div class="wslot projslot" style="position:relative" use:dragMeal={{ day: d.day, meal: m, on: true }}>
+                    <button class="addplus" title="Add another dish" aria-label="Add another dish to {d.day} {m}" onclick={() => (addTo = { day: d.day, meal: m })}>+</button>
                     <span class="small muted wmeal">{m[0].toUpperCase() + m.slice(1)}</span>
                     <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><span style="font-size:26px">🛍️</span><span class="grow"><b>{pc.name}</b><br><span class="small muted">Project list: its own shopping list</span></span></span>
                     <div class="row" style="gap:6px;margin-top:6px"><button class="ghost small" onclick={() => { openCart(pc.id); go('trip'); }}>Open list</button><button class="quiet small" onclick={() => (slotPick = { day: d.day, meal: m })}>Change</button><button class="quiet small" onclick={() => clearSpot(d, m)}>✕</button></div>
@@ -513,17 +514,17 @@
                     <span class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><Dish {r} size={38} round={8} open={false} /><span class="wname">{short(r)}{#if before} <span class="pill">leftovers</span>{/if}{#if nutritionOf(r)?.ok}{@const n = nutritionOf(r)}<span class="wmac">{n.kcal} cal · {n.protein}P {n.carbs}C {n.fat}F</span>{/if}</span></span>
                   {:else}<span class="small muted">Eating out / nothing</span>{/if}
                 </button>
+                {#if r}<button class="addplus" title="Add another dish" aria-label="Add another dish to {d.day} {m}" onclick={() => (addTo = { day: d.day, meal: m })}>+</button>{/if}
                 </div>
                 {/if}
                 {#if r && sideOf(d, m)}{@const sd = sideOf(d, m)}
                   <div class="wside small"><span>+ {sd.title}{#if nutritionOf(sd)?.ok} <span class="muted">· {nutritionOf(sd).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {sd.title}" onclick={() => dropSide(d, m)}>✕</button></div>
                 {:else if r && kind(r) === 'main' && isLight(r) && sideFor(r) && (m === 'lunch' || m === 'dinner')}
-                  <div class="wside small"><button class="quiet" style="padding:0" onclick={async () => { d[m + '_side'] = await ensureSide(sideFor(r)); days = [...days]; manual = true; }}>+ Add {SIDES[sideFor(r)].title.toLowerCase()} (light meal)</button></div>
+                  <div class="wside small sidehint"><button class="quiet" style="padding:0" onclick={async () => { d[m + '_side'] = await ensureSide(sideFor(r)); days = [...days]; manual = true; }}>+ Add {SIDES[sideFor(r)].title.toLowerCase()} (light meal)</button></div>
                 {/if}
                 {#each moreOf(d, m) as x (x.v)}
                   <div class="wside small"><span>+ {x.r ? x.r.title : `🛍️ ${x.c.name}`}{#if x.r && nutritionOf(x.r)?.ok} <span class="muted">· {nutritionOf(x.r).kcal} cal</span>{/if}</span><button class="quiet" aria-label="Remove {x.r?.title || x.c.name}" onclick={() => dropMore(d, m, x.v)}>✕</button></div>
                 {/each}
-                {#if d[m]}<div class="wside small"><button class="quiet" style="padding:0" onclick={() => (addTo = { day: d.day, meal: m })}>＋ Add another dish</button></div>{/if}
                 {#each suggestionsFor(d.day, m) as x (x.id)}{@const sr = recipeById(x.rid)}
                   <div class="sugg">
                     <Dish r={sr} size={30} round={6} />
@@ -627,6 +628,9 @@
   .keep.on { color: #d6336c; }
   .wside { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 8px 6px 54px; color: var(--ink); }
   .wside .quiet { font-size: 12px; }
+  .sidehint .quiet { font-size: 11px; font-weight: 500; color: var(--muted); }
+  .addplus { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; padding: 0; border-radius: 50%; display: grid; place-items: center; font: 600 16px/1 system-ui, sans-serif; background: var(--card); color: var(--accent); border: 1px solid var(--line); z-index: 2; }
+  .addplus:hover { background: var(--accent-soft, #e7eefb); }
   .wk-sum { margin: 10px 0 4px; padding: 10px; border-radius: 12px; background: var(--accent-soft); }
   .wk-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; text-align: center; }
   .wk-row span { background: #fff; border-radius: 10px; padding: 6px 2px; display: flex; flex-direction: column; }
