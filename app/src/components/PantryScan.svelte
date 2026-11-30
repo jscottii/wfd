@@ -5,10 +5,10 @@
   import { CONTAINERS, SIZE_UNITS, joinContainer } from '../lib/units.js';
   import { sizeOf as sizeOfLib, containerOf } from '../lib/packsize.js';
   const mode = app.settings.units === 'metric' ? 'metric' : 'imperial';
-  // how many: whole ones, plus halves for an opened bag or a half-used jar (− from 1 goes to ½)
-  const half = (v) => { const n = Math.round(Number(String(v).replace(',', '.')) * 2) / 2; return n > 0 ? n : 0.5; };
-  const less = (c = 1) => (c > 1 ? Math.max(1, c - 1) : 0.5);
-  const more = (c = 1) => (c < 1 ? 1 : c + 1);
+  // how many: whole ones or any part (0.25, 1.75); − from 1 goes to ½, then ¼
+  const half = (v) => { const n = Math.round(Number(String(v).replace(',', '.')) * 100) / 100; return n > 0 ? n : 1; };   // any amount: 0.25, 1.75…
+  const less = (c = 1) => (c > 1 ? Math.max(1, Math.round((c - 1) * 100) / 100) : c > 0.5 ? 0.5 : c > 0.25 ? 0.25 : c);
+  const more = (c = 1) => (c < 1 ? 1 : Math.round((c + 1) * 100) / 100);
   // package size and container: see lib/packsize.js
   const sizeOf = (q) => sizeOfLib(q, mode);
 
@@ -216,7 +216,7 @@
           <!-- how many of this you have -->
           <div class="qty" aria-label="How many">
             <button type="button" class="ghost" aria-label="Less" onclick={() => (f.count = less(f.count))}>−</button>
-            <input type="number" min="0.5" step="0.5" inputmode="decimal" value={f.count || 1} aria-label="How many {f.name || 'of this'}" onchange={(e) => (f.count = half(e.currentTarget.value))} />
+            <input type="number" min="0" step="any" inputmode="decimal" value={f.count || 1} aria-label="How many {f.name || 'of this'}" onchange={(e) => (f.count = half(e.currentTarget.value))} />
             <button type="button" class="ghost" aria-label="More" onclick={() => (f.count = more(f.count))}>+</button>
             <button type="button" class="ghost halfbtn" class:on={(f.count || 1) % 1 !== 0} aria-label="Add or take off a half" title="Half of one (an opened bag or a half-used jar)" onclick={() => (f.count = (f.count || 1) % 1 ? Math.max(1, Math.floor(f.count)) : (f.count || 1) === 1 ? 0.5 : (f.count || 1) + 0.5)}>½</button>
           </div>

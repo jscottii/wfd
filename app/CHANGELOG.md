@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.41.3 - Nov 30, 2026
+- Pantry amounts take any decimal now, like 0.25 or 1.75, when you scan as well as on the Pantry page. When scanning, − goes from 1 to ½ to ¼.
+
 ## 1.41.2 - Nov 30, 2026
 - Halves in the pantry. When you scan, the count now goes in halves too: tap − at 1 for ½, or tap the ½ button for an opened bag or a half-used jar (1 becomes 1½). You can also type 0.5 or 2.5.
 - On the Pantry page, each amount has a ½ button next to it that adds or takes off a half.
