@@ -15,7 +15,7 @@ export const ADSENSE_SLOT = '9069070065';
 export const ADSENSE_ANCHOR_SLOT = '9799250694';
 // Phone-app ads (AdMob): the banner ad-unit IDs (ca-app-pub-…/…). Blank = Google's test ads in the phone app.
 // The AdMob *app* IDs go in ios/App/App/Info.plist (GADApplicationIdentifier) and android/app/src/main/AndroidManifest.xml.
-export const ADMOB_BANNER_IOS = '';
+export const ADMOB_BANNER_IOS = 'ca-app-pub-1112889265122999/8159998836';
 export const ADMOB_BANNER_ANDROID = '';
 // WFD Plus on the web: a Stripe Payment Link (https://buy.stripe.com/…) and the Stripe customer-portal link for managing it.
 export const STRIPE_PAYMENT_LINK = '';

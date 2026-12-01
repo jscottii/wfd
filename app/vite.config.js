@@ -38,7 +38,7 @@ const changelog = readFileSync(new URL('./CHANGELOG.md', import.meta.url), 'utf8
 export default defineConfig(({ mode }) => ({
   base: mode === 'native' ? './' : BASE,
   build: mode === 'native' ? { outDir: 'dist-native' } : {},
-  define: { __NATIVE__: JSON.stringify(mode === 'native'), __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_DATE__: JSON.stringify(built), __CHANGELOG__: JSON.stringify(changelog), __SITE_URL__: JSON.stringify(SITE_URL) },
+  define: { __NATIVE__: JSON.stringify(mode === 'native'), __NATIVE_DEBUG__: JSON.stringify(process.env.WFD_TEST_ADS === '1'), __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_DATE__: JSON.stringify(built), __CHANGELOG__: JSON.stringify(changelog), __SITE_URL__: JSON.stringify(SITE_URL) },
   plugins: [
     svelte(),
     mode !== 'native' && cname(),

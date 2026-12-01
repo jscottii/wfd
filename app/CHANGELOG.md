@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.48.2 - Nov 30, 2026
+- The iPhone app has its real AdMob IDs now, so it can show real ads once the App Store version is approved and linked in AdMob. Builds made with "npm run cap:sync:testads" keep showing Google's test ads for trying it on your own phone.
+
 ## 1.48.1 - Nov 30, 2026
 - "Scan into cart" is on the WFD button on the Shop page now, with your other three options.
 - Scanning into your cart shows the pack details too: what it comes in, how many are inside and the size (like 1 box of 3 × 0.5 gal). Whatever you put there goes into your pantry with that amount.

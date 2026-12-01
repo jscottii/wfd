@@ -1,7 +1,7 @@
 {
   "name": "wfd-app",
   "private": true,
-  "version": "1.48.1",
+  "version": "1.48.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "build:native": "vite build --mode native",
     "cap:sync": "npm run build:native && cap sync",
-    "cap:assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#1f5fd1' --splashBackgroundColor '#f7f3ec'"
+    "cap:assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#1f5fd1' --splashBackgroundColor '#f7f3ec'",
+    "cap:sync:testads": "WFD_TEST_ADS=1 vite build --mode native && cap sync"
   },
   "devDependencies": {
     "@capacitor/android": "^8.6.2",

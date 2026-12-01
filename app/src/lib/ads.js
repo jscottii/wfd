@@ -24,7 +24,8 @@ export async function showNativeBanner() {
     const AdMob = await (ready ||= init());
     if (!wanted || showing) return;
     const { BannerAdSize, BannerAdPosition } = await import('@capacitor-community/admob');
-    const real = platform() === 'ios' ? ADMOB_BANNER_IOS : ADMOB_BANNER_ANDROID;
+    // real ads only in a release build; Xcode/Android Studio debug builds always get Google's test ads (live ads while testing can get the account suspended)
+    const real = import.meta.env.DEV || __NATIVE_DEBUG__ ? '' : platform() === 'ios' ? ADMOB_BANNER_IOS : ADMOB_BANNER_ANDROID;
     await AdMob.showBanner({ adId: real || TEST[platform()] || TEST.android, isTesting: !real, adSize: BannerAdSize.ADAPTIVE_BANNER, position: BannerAdPosition.BOTTOM_CENTER, margin: 64 });
     showing = true;
   } catch { /* no ad available right now — fine */ }
