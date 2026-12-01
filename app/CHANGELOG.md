@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.48.3 - Dec 1, 2026
+- The app is called WFD Meals everywhere now, including under the icon on iPhone and Android, which used to say just "WFD". The Chrome extension (1.2.3) uses the full name too.
+
 ## 1.48.2 - Nov 30, 2026
 - The iPhone app has its real AdMob IDs now, so it can show real ads once the App Store version is approved and linked in AdMob. Builds made with "npm run cap:sync:testads" keep showing Google's test ads for trying it on your own phone.
 
