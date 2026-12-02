@@ -5,6 +5,12 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.49.0 - Dec 1, 2026
+- Receipts read much better. A receipt photo now goes to the same photo reader the pantry uses, which handles crumpled paper, store abbreviations ("GRK YOG PLN" is plain Greek yogurt) and "2 @ 1.99" lines, and picks out the store and date. If that reader isn't on, the phone reads it itself, now with a cleaned-up, high-contrast copy of the photo.
+- Add what the scan missed. "＋ Add something it missed" adds a row where you pick the item (or type a new one) and the price. Any receipt line that isn't on your list has "Add as a new item", and "＋ New item…" is in every row's menu. New items are added to your shopping items when you save.
+- You can take the receipt photo before picking the store, and WFD picks the store from the receipt when it can. The review shows what you bought in total next to the receipt total.
+- Start a timer from the WFD button on the Prep page, or with the new ⏱ Timer button on the full-screen cooking view. Pick a time (1 minute to 1 hour) or type minutes and seconds, and name it. It runs and rings with your other timers.
+
 ## 1.48.3 - Dec 1, 2026
 - The app is called WFD Meals everywhere now, including under the icon on iPhone and Android, which used to say just "WFD". The Chrome extension (1.2.3) uses the full name too.
 

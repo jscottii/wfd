@@ -978,6 +978,14 @@ export async function updatePrep(on = [], off = [], timers = {}) {
   const { error } = await sb.from('week_plan').upsert({ household_id: app.household, data: plan, updated_at: new Date().toISOString() });
   if (error) fail(error);
 }
+/** A timer started by hand (from the WFD button or a step): shows and rings like the step timers. */
+export async function addTimer(label, mins) {
+  const all = { ...(app.plan.timers || {}), ['m|' + Date.now()]: { label, mins, start: Date.now() } };
+  const plan = { ...app.plan, timers: all };
+  app.plan = plan;
+  const { error } = await sb.from('week_plan').upsert({ household_id: app.household, data: plan, updated_at: new Date().toISOString() });
+  if (error) fail(error);
+}
 export async function clearTimer(key) {
   const all = { ...(app.plan.timers || {}) }; delete all[key];
   const plan = { ...app.plan, timers: all };

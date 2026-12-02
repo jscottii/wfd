@@ -22,6 +22,7 @@
     staple: ['staple', '⭐', 'Edit staples', 'trip'],
     newcart: ['newcart', '🛍️', 'New shopping cart'],
     scancart: ['scancart', '🏷️', 'Scan into cart', 'trip'],
+    timer: ['timer', '⏱️', 'Start a timer'],
     soon: ['soon', '⏰', 'Use what expires soon', 'plan'],
   };
   // a few at most (four on the shopping list), and only what fits the page you're on
@@ -30,7 +31,7 @@
     trip: ['list', 'scancart', 'staple', 'lists'],
     pantry: ['pantry', 'scan', 'soon'],
     recipes: ['recipe', 'find', 'write'],
-    prep: ['list'],
+    prep: ['timer', 'list'],
     more: ['list', 'pantry', 'recipe'],
     prices: ['list'],
   };
@@ -45,6 +46,7 @@
     if (id === 'list') { quick = true; return; }
     if (id === 'lists') { ui.cartPicker = true; return; }
     if (id === 'receipt') { ui.receipt = true; return; }
+    if (id === 'timer') { ui.timerNew = { label: '' }; return; }
     if (id === 'newcart') { openCart('new'); go('trip'); return; }
     if (id === 'ahead') { ui.calendar = true; window.scrollTo(0, 0); return; }
     if (where && where !== page) go(where);

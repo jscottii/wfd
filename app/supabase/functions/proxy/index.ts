@@ -8,6 +8,7 @@
 //   serp-walmart-cart {items:[{name,count}]}  Walmart add-to-cart link (one SerpApi search per item)
 //   instacart-retailers {postal_code}  Instacart stores near a ZIP
 //   vision-pantry {image: base64 jpeg}  list the food in a photo of a shelf or fridge (needs ANTHROPIC_API_KEY)
+//   vision-receipt {image: base64 jpeg} read a grocery receipt: item lines with prices, store, date, total (needs ANTHROPIC_API_KEY)
 //   delete-account {confirm:'DELETE'}  delete your sign-in; the household's data too if you're its last member
 import { parseHTML } from 'npm:linkedom@0.18';
 import { createClient } from 'npm:@supabase/supabase-js@2';
@@ -66,6 +67,33 @@ Deno.serve(async (req) => {
       items = items.filter((x) => x && typeof x.name === 'string' && x.name.trim()).slice(0, 40)
         .map((x) => ({ name: x.name.trim().slice(0, 60), amount: Number(x.amount) || null, unit: typeof x.unit === 'string' ? x.unit.slice(0, 20) : '' }));
       return json({ items });
+    }
+
+    if (body.action === 'vision-receipt') {
+      // read a grocery receipt photo: every item line with its price, plus store, date and total
+      const key = Deno.env.get('ANTHROPIC_API_KEY');
+      if (!key) return json({ error: 'Receipt reading isn’t switched on yet.' }, 400);
+      const image = String(body.image || '');
+      if (!image || image.length > 9_000_000) return json({ error: 'That photo is too big. Try again.' }, 400);
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'x-api-key': key, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+        body: JSON.stringify({
+          model: Deno.env.get('RECEIPT_MODEL') || Deno.env.get('VISION_MODEL') || 'claude-haiku-5-5', max_tokens: 3000,
+          messages: [{ role: 'user', content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: image } },
+            { type: 'text', text: 'This is a photo of a grocery store receipt. List every purchased item line in order. For each: "text" = the line exactly as printed, "name" = a plain grocery name for it (expand abbreviations, e.g. "GRK YOG PLN" -> "Plain Greek yogurt", "ORG BNLS CHKN THI" -> "Organic boneless chicken thighs"), "qty" = how many were bought (from lines like "2 @ 1.99", default 1), "price" = the final amount paid for that line after any discount or coupon right under it (a number). Leave out tax, subtotal, total, payments, savings summaries, bag fees and deposits. Also give "store" (store name), "date" (YYYY-MM-DD) and "total" (number). Reply with ONLY JSON: {"store":"","date":"","total":0,"lines":[{"text":"","name":"","qty":1,"price":0}]}' },
+          ] }],
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) return json({ error: 'Receipt reading is busy. Try again in a moment.' }, 502);
+      const text = (j.content || []).map((c: any) => c.text || '').join('');
+      let out: any = {};
+      try { out = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)); } catch { out = {}; }
+      const lines = (Array.isArray(out.lines) ? out.lines : []).filter((x: any) => x && (x.name || x.text) && isFinite(Number(x.price))).slice(0, 120)
+        .map((x: any) => ({ text: String(x.text || x.name).slice(0, 80), name: String(x.name || x.text).slice(0, 60), qty: Number(x.qty) > 0 ? Number(x.qty) : 1, price: Math.round(Number(x.price) * 100) / 100 }));
+      return json({ store: String(out.store || '').slice(0, 60), date: /^\d{4}-\d{2}-\d{2}$/.test(out.date || '') ? out.date : '', total: Number(out.total) || null, lines });
     }
 
     if (body.action === 'instacart-list') {

@@ -581,6 +581,7 @@
        <div class="focus-top">
          <span class="small"><b>Step {idx + 1} of {steps.length}</b>{big && serveDate ? ` · ${left(serveDate.getTime() - now)}` : ''}</span>
          <div class="focus-progress" aria-hidden="true"><span style="width:{(100 * doneCount) / Math.max(1, allKeys.length)}%"></span></div>
+         <button class="ghost" onclick={() => (ui.timerNew = { label: shortTitle(cur?.title || '') })} aria-label="Start a timer">⏱ Timer</button>
          <button class="ghost" onclick={exitFocus} aria-label="Exit full screen">✕ Exit</button>
        </div>
      {/if}

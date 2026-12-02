@@ -216,7 +216,8 @@ select.inl { padding-right: 2px; }
 .prep-focus .stepnav { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; gap: 10px; }
 .prep-focus .stepnav button { font-size: 20px; padding: 16px 22px; min-height: 60px; flex: 1; }
 .prep-focus .stepnav select { display: none; }
-.focus-top { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; max-width: 900px; width: 100%; margin: 0 auto; }
+.focus-top { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; max-width: 900px; width: 100%; margin: 0 auto; }
+.focus-top button { padding: 6px 10px; white-space: nowrap; }
 .focus-progress { height: 8px; background: var(--tint); border-radius: 99px; overflow: hidden; }
 .focus-progress span { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
 .focus-next { max-width: 900px; width: 100%; margin: 0 auto; text-align: center; }

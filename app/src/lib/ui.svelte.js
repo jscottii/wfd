@@ -9,7 +9,8 @@ export const ui = $state({
   preview: null,
   addOne: null,
   pollNew: false,
-  cartFor: null,    // { start, day, meal }: a new project list goes straight onto this spot of the plan   // open the new-poll form on Plan
+  cartFor: null,
+  timerNew: null,   // { label }: the start-a-timer sheet is open    // { start, day, meal }: a new project list goes straight onto this spot of the plan   // open the new-poll form on Plan
   focusWeek: '',    // open this future week on Plan (e.g. next week, from the planning reminder)   // a recipe to put on one day of the week
   from: '',   // the page you came from, for the little ← back links   // { r, save? } — a recipe's quick view, from anywhere
 });

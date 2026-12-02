@@ -20,6 +20,7 @@
   import Prices from './routes/Prices.svelte';
   import More from './routes/More.svelte';
   import TimerDock from './components/TimerDock.svelte';
+  import TimerSheet from './components/TimerSheet.svelte';
   import Onboarding from './components/Onboarding.svelte';
   import AnchorAd from './components/AnchorAd.svelte';
   import SiteFooter from './components/SiteFooter.svelte';
@@ -101,6 +102,7 @@
   </div>
 {:else}
   <TimerDock />
+  {#if ui.timerNew}<TimerSheet />{/if}
   <GuestBar />
   {#if app.households.length || app.myInvites.length}
     <div class="hhbar">
