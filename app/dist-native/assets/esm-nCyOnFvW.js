@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-ByMdzagT.js","./index-n341-XKI.js","./index-D3WQNuvi.css"])))=>i.map(i=>d[i]);
+import{n as e,r as t}from"./index-n341-XKI.js";var n=e(`LiveActivity`,{web:()=>t(()=>import(`./web-ByMdzagT.js`).then(e=>new e.LiveActivityWeb),__vite__mapDeps([0,1,2]),import.meta.url)});export{n as LiveActivity};

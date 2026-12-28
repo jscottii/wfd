@@ -1,5 +1,6 @@
 <script>
   import { onDestroy, onMount, untrack } from 'svelte';
+  import { photoAiOk } from '../lib/photo-ok.js';
   import { app, addPantry, updatePantry, callProxy, toast, track, addExtras, setHave, editPurchase, itemById, storeById } from '../lib/db.svelte.js';
   import { matchItem } from '../lib/pantry.js';
   import { CONTAINERS, SIZE_UNITS, joinContainer } from '../lib/units.js';
@@ -149,6 +150,7 @@
   async function onPhoto(e) {
     const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
     if (!file) return;
+    if (!photoAiOk('If you cancel, you can still scan barcodes.')) return;
     err = ''; busy = 'photo';
     try {
       const image = await shrink(file);
@@ -232,7 +234,7 @@
         <input type="file" accept="image/*" capture="environment" onchange={onPhoto} hidden />
         {#if busy === 'photo'}<span class="spinner"></span> Looking at your photo…{:else}📸 Take or choose a photo{/if}
       </label>
-      <p class="small muted" style="margin:6px 0 0">One shelf or fridge door at a time works best. You'll check the list before anything is added.</p>
+      <p class="small muted" style="margin:6px 0 0">One shelf or fridge door at a time works best. You'll check the list before anything is added. Anthropic's AI reads the photo, and WFD doesn't keep it.</p>
     {/if}
 
     {#if found.length}

@@ -7,6 +7,7 @@ on:
     inputs:
       version: { description: 'Version people see (e.g. 1.0.0)', required: true, default: '1.0.0' }
       notes: { description: 'What changed (shown to testers)', required: false, default: 'New test build' }
+      real_ads: { description: 'Real ads (only for the build you send to App Review)', required: false, type: boolean, default: false }
 jobs:
   ios:
     runs-on: macos-15
@@ -25,6 +26,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
       - name: Build web app
         if: env.HAS_SECRETS == 'true'
+        env: { WFD_TEST_ADS: "${{ inputs.real_ads && '0' || '1' }}" }   # tapping your own real ads can get AdMob suspended
         run: npm ci && npm run build:native && npx cap sync ios
       - name: Add the Live Activity widget
         if: env.HAS_SECRETS == 'true'
@@ -80,6 +82,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: Build web app
         if: env.HAS_SECRETS == 'true'
+        env: { WFD_TEST_ADS: "${{ inputs.real_ads && '0' || '1' }}" }
         run: npm ci && npm run build:native && npx cap sync android
       - name: Signed app bundle
         if: env.HAS_SECRETS == 'true'

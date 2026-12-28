@@ -5,6 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
+## 1.49.1 - Dec 28, 2026
+- WFD asks before the first receipt, shelf or fridge photo goes to the photo reader. If you say no to a receipt photo, your phone reads it instead. The privacy policy now explains this too.
+
 ## 1.49.0 - Dec 1, 2026
 - Receipts read much better. A receipt photo now goes to the same photo reader the pantry uses, which handles crumpled paper, store abbreviations ("GRK YOG PLN" is plain Greek yogurt) and "2 @ 1.99" lines, and picks out the store and date. If that reader isn't on, the phone reads it itself, now with a cleaned-up, high-contrast copy of the photo.
 - Add what the scan missed. "＋ Add something it missed" adds a row where you pick the item (or type a new one) and the price. Any receipt line that isn't on your list has "Add as a new item", and "＋ New item…" is in every row's menu. New items are added to your shopping items when you save.

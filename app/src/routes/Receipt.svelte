@@ -3,6 +3,7 @@
   import { matchItem } from '../lib/pantry.js';
   import { parseReceiptText, matchReceipt } from '../lib/receipts.js';
   import { trip } from '../lib/trip.svelte.js';
+  import { photoAiOk } from '../lib/photo-ok.js';
   let { go, onclose = null } = $props();
 
   let storeId = $state(''), file = $state(null), preview = $state(''), step = $state(''), pct = $state(0), rows = $state(null), err = $state(''), text = $state(''), date = $state(new Date().toISOString().slice(0, 10)), saving = $state(false), done = $state(null);
@@ -42,7 +43,7 @@
     err = ''; rows = null; done = null; fromAi = null; pct = 0;
     // 1) the receipt reader on the server: handles crumpled paper, abbreviations and "2 @ 1.99" lines
     step = 'Reading receipt…';
-    try {
+    if (app.canVision && photoAiOk('If you cancel, your phone reads it instead, which is slower and misses more.')) try {
       const image = (await photoData()).toDataURL('image/jpeg', 0.85).split(',')[1];
       const r = await callProxy({ action: 'vision-receipt', image });
       if (r?.lines?.length) {
@@ -129,7 +130,7 @@
       <label class="btn">📷 Take photo<input type="file" accept="image/*" capture="environment" hidden onchange={pick} /></label>
       <label class="btn ghost">🖼️ Choose from photos<input type="file" accept="image/*" hidden onchange={pick} /></label>
     </div>
-    <p class="small muted" style="margin:6px 0 0">Lay it flat in good light and fill the frame. A long receipt reads better in two photos, top half and bottom half.</p>
+    <p class="small muted" style="margin:6px 0 0">Lay it flat in good light and fill the frame. A long receipt reads better in two photos, top half and bottom half.{#if app.canVision} Anthropic's AI reads the photo, and WFD doesn't keep it.{/if}</p>
     {#if step}<p class="row small"><span class="spinner"></span> {step} {pct ? pct + '%' : ''}</p>{/if}
     {#if preview}<img src={preview} alt="receipt" style="max-width:120px;border-radius:8px;margin-top:8px;border:1px solid var(--line)" />{/if}
     <details style="margin-top:8px"><summary class="small muted">Or paste receipt text</summary><textarea bind:value={text}></textarea><button class="ghost" onclick={() => { fromAi = null; build(); }} disabled={!text}>Check this text</button></details>
