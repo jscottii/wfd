@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-_SSL578G.js","./index-n341-XKI.js","./index-D3WQNuvi.css"])))=>i.map(i=>d[i]);
-import{n as e,r as t}from"./index-n341-XKI.js";var n=e(`Share`,{web:()=>t(()=>import(`./web-_SSL578G.js`).then(e=>new e.ShareWeb),__vite__mapDeps([0,1,2]),import.meta.url)});export{n as Share};

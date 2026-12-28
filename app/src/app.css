@@ -213,7 +213,7 @@ select.inl { padding-right: 2px; }
 .prep-focus .box, .prep-focus label, .prep-focus li { font-size: clamp(17px, 2.2vw, 22px); line-height: 1.45; }
 .prep-focus .card { font-size: clamp(16px, 2vw, 20px); }
 .prep-focus input[type=checkbox] { width: 26px; height: 26px; }
-.prep-focus .stepnav { position: sticky; bottom: 0; background: var(--bg); padding: 10px 0; gap: 10px; }
+.prep-focus .stepnav { position: sticky; bottom: 0; z-index: 2; background: var(--bg); box-shadow: 0 120px 0 var(--bg); padding: 10px 0; gap: 10px; }
 .prep-focus .stepnav button { font-size: 20px; padding: 16px 22px; min-height: 60px; flex: 1; }
 .prep-focus .stepnav select { display: none; }
 .focus-top { display: grid; grid-template-columns: auto 1fr auto auto; gap: 8px; align-items: center; max-width: 900px; width: 100%; margin: 0 auto; }

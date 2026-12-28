@@ -7,6 +7,7 @@ Versions are MAJOR.MINOR.PATCH:
 
 ## 1.49.1 - Dec 28, 2026
 - WFD asks before the first receipt, shelf or fridge photo goes to the photo reader. If you say no to a receipt photo, your phone reads it instead. The privacy policy now explains this too.
+- On the full-screen cooking view, the recipe no longer shows through between the Back and Next buttons and a running timer.
 
 ## 1.49.0 - Dec 1, 2026
 - Receipts read much better. A receipt photo now goes to the same photo reader the pantry uses, which handles crumpled paper, store abbreviations ("GRK YOG PLN" is plain Greek yogurt) and "2 @ 1.99" lines, and picks out the store and date. If that reader isn't on, the phone reads it itself, now with a cleaned-up, high-contrast copy of the photo.
