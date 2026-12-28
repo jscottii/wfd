@@ -3,7 +3,6 @@
   import { matchItem } from '../lib/pantry.js';
   import { parseReceiptText, matchReceipt } from '../lib/receipts.js';
   import { trip } from '../lib/trip.svelte.js';
-  import { photoAiOk } from '../lib/photo-ok.js';
   let { go, onclose = null } = $props();
 
   let storeId = $state(''), file = $state(null), preview = $state(''), step = $state(''), pct = $state(0), rows = $state(null), err = $state(''), text = $state(''), date = $state(new Date().toISOString().slice(0, 10)), saving = $state(false), done = $state(null);
@@ -43,7 +42,7 @@
     err = ''; rows = null; done = null; fromAi = null; pct = 0;
     // 1) the receipt reader on the server: handles crumpled paper, abbreviations and "2 @ 1.99" lines
     step = 'Reading receipt…';
-    if (app.canVision && photoAiOk('If you cancel, your phone reads it instead, which is slower and misses more.')) try {
+    try {
       const image = (await photoData()).toDataURL('image/jpeg', 0.85).split(',')[1];
       const r = await callProxy({ action: 'vision-receipt', image });
       if (r?.lines?.length) {

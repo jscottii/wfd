@@ -1,0 +1,2 @@
+const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["./web-DYcL_Rpn.js","./index-DWS7e-15.js","./index-DJlNCYSO.css"])))=>i.map(i=>d[i]);
+import{n as e,r as t}from"./index-DWS7e-15.js";var n=e(`KeepAwake`,{web:()=>t(()=>import(`./web-DYcL_Rpn.js`).then(e=>new e.KeepAwakeWeb),__vite__mapDeps([0,1,2]),import.meta.url)});export{n as KeepAwake};

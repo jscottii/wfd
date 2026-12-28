@@ -6,7 +6,7 @@
   import Hello from '../components/Hello.svelte';
   import Dish from '../components/Dish.svelte';
   import { untrack } from 'svelte';
-  import { app, portions, guideFor, loadGuide, updatePrep, toast, removePantry, addPantry, patchPlan, patchCartMeta, updateCartPrep, saveSettings, currentHousehold, track, myName } from '../lib/db.svelte.js';
+  import { app, portions, guideFor, updatePrep, toast, removePantry, addPantry, patchPlan, patchCartMeta, updateCartPrep, saveSettings, currentHousehold, track, myName } from '../lib/db.svelte.js';
   import { ui, openCart } from '../lib/ui.svelte.js';
   import { usedByRecipes } from '../lib/pantry.js';
   import { scaleLine, scaleStepHtml, prepLists, cookMinutes, alignSteps, isPrepStep, durationOf, handsOffTimer, equipmentFor, stepMinutes, fmtMins, scaleTime, pansOf, estimateMins, isCutOnly } from '../lib/cookday.js';
@@ -61,8 +61,6 @@
   // cook-day guides for the posts these recipes came from
   let sources = $derived([...new Set(recipes.map((r) => r.source).filter(Boolean))]);
   let guides = $derived(sources.map((url) => ({ url, guide: guideFor(url), mine: recipes.filter((r) => r.source === url) })));
-  const isPost = (url) => /substack\.com\/p\//.test(url);
-  let missingGuides = $derived(guides.filter((g) => !g.guide && isPost(g.url)));
 
   let done = $derived(ctx.prepDone || {});
   let lists = $derived(prepLists(recipes, kOf, app.items));
@@ -118,7 +116,7 @@
   /* ---------- the step-by-step plan: the game plan's own steps, with each recipe's matching steps inside ---------- */
   let steps = $derived.by(() => {
     const out = [], covered = new Set(), before = [];
-    guides.forEach((g) => g.guide?.sections.forEach((s) => { if (/before you start|bare minimum/i.test(s.title)) before.push(s); }));
+    guides.forEach((g) => g.guide?.sections.forEach((s) => { if (/before you start/i.test(s.title)) before.push(s); }));
     out.push({ kind: 'setup', title: 'Get set up', before, mins: 10, approx: true });
     const timeSteps = [];
     guides.forEach((g) => {
@@ -313,12 +311,7 @@
     saveSettings({ watchUpdates: on }).catch(() => {});
   }
 
-  let loading = $state(''), err = $state('');
-  async function fetchGuide(url) {
-    loading = url; err = '';
-    try { await loadGuide(url); toast('✓ Cook-day plan loaded'); } catch (e) { err = e.message; }
-    loading = '';
-  }
+  let err = $state('');
   // ── who does what (detailed / big-group view) ──
   // People: household members (by the first name they set, else their email) plus helpers you add by name.
   // Assignments are shared with the household, per list (home or a project list). A recipe's assignee
@@ -570,10 +563,6 @@
         {#each recipes as r}{@render recipeBlock(r)}{/each}
       </details>
     {:else}
-    {#each missingGuides as g}
-      <div class="note small">The cook-day plan for <b>{g.mine.map((r) => r.title).join(', ')}</b> isn't saved yet, so those recipes are listed one at a time.
-        <button class="quiet" onclick={() => fetchGuide(g.url)} disabled={loading === g.url}>{#if loading === g.url}<span class="spinner"></span>{/if} Load its plan</button></div>
-    {/each}
 
     {#if mode === 'steps' && cur}
      <div class="prep-stage" class:prep-focus={focus} role="region" aria-label="Cooking steps" ontouchstart={swipeStart} ontouchend={swipeEnd}>

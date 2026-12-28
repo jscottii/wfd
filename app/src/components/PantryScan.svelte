@@ -1,6 +1,5 @@
 <script>
   import { onDestroy, onMount, untrack } from 'svelte';
-  import { photoAiOk } from '../lib/photo-ok.js';
   import { app, addPantry, updatePantry, callProxy, toast, track, addExtras, setHave, editPurchase, itemById, storeById } from '../lib/db.svelte.js';
   import { matchItem } from '../lib/pantry.js';
   import { CONTAINERS, SIZE_UNITS, joinContainer } from '../lib/units.js';
@@ -150,7 +149,6 @@
   async function onPhoto(e) {
     const file = e.currentTarget.files?.[0]; e.currentTarget.value = '';
     if (!file) return;
-    if (!photoAiOk('If you cancel, you can still scan barcodes.')) return;
     err = ''; busy = 'photo';
     try {
       const image = await shrink(file);

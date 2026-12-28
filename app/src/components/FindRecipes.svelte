@@ -11,8 +11,8 @@
   learn([...app.items.map((i) => i.name), ...app.recipes.map((r) => r.title)]); loadIngredients();
   let fixedQ = $state(''), exact = false;   // the corrected search, when typos were fixed
   const warnFor = (r) => { const c = conflicts(r, prefsOf(app.settings)); return c.any ? ` · heads up: ${conflictText(c)}` : ''; };
-  // onadd(recipe) — called for each recipe added (e.g. to drop it into a week); onbm — open the Bare Minimum weeks
-  let { onadd = null, onbm = null, onclose = null, initial = '' } = $props();
+  // onadd(recipe) — called for each recipe added (e.g. to drop it into a week)
+  let { onadd = null, onclose = null, initial = '' } = $props();
 
   // tap = pick (tap again to unpick); press and hold = ♥ favorite (saved, and suggestions lean toward it)
   let fav = $state({ cuisines: [...(app.settings.cuisines || [])], types: [...(app.settings.mealTypes || [])] });
@@ -125,7 +125,6 @@
     <input type="url" placeholder="Or paste a link to any recipe" bind:value={link} style="flex:1;min-width:160px" />
     <button class="ghost" disabled={!link.trim() || !!busy}>{#if busy === link.trim()}<span class="spinner"></span>{/if} Save</button>
   </form>
-  {#if onbm}<p class="small" style="margin:6px 0 0"><button class="quiet" onclick={onbm}>Bring in a full week of meals →</button></p>{/if}
 
   {#if busy === 'look'}<p class="small muted" style="margin:8px 0 0"><span class="spinner"></span> Looking{q.trim() ? ` for “${q.trim()}”` : ''}…</p>
   {:else if status?.kind === 'exact'}

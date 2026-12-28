@@ -1,6 +1,4 @@
 // proxy — the only server code. Signed-in household members only.
-//   bm-archive            newest posts from the bare minimum
-//   bm-post {slug}        one post (recipes + shopping list HTML)
 //   serp-account          check the household's SerpApi key (free)
 //   serp-search {q, location}  one Google Shopping search (counts toward the monthly cap)
 //   serp-location {city, state} SerpApi's canonical location name
@@ -18,7 +16,6 @@ const CORS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
-const BM = 'https://barefoodtim.substack.com';
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
 
@@ -183,26 +180,6 @@ Deno.serve(async (req) => {
         } catch { /* a site being down shouldn't break the search */ }
       }));
       return json({ results });
-    }
-
-    if (body.action === 'bm-archive') {
-      const r = await fetch(`${BM}/api/v1/archive?sort=new&limit=30`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-      if (!r.ok) return json({ error: `the bare minimum answered HTTP ${r.status}` }, 502);
-      const j = await r.json();
-      const posts = (Array.isArray(j) ? j : j.posts || []).map((p: any) => ({
-        slug: p.slug, title: p.title, subtitle: p.subtitle || '', date: String(p.post_date || '').slice(0, 10),
-        free: p.audience === 'everyone', url: p.canonical_url || `${BM}/p/${p.slug}`,
-      }));
-      return json({ posts });
-    }
-
-    if (body.action === 'bm-post') {
-      const slug = String(body.slug || '').replace(/[^a-z0-9-]/gi, '');
-      const r = await fetch(`${BM}/api/v1/posts/${slug}`, { headers: { 'User-Agent': 'Mozilla/5.0' } });
-      if (!r.ok) return json({ error: `Couldn't open that post (HTTP ${r.status})` }, 502);
-      const p = await r.json();
-      return json({ slug, title: p.title, date: String(p.post_date || '').slice(0, 10), free: p.audience === 'everyone',
-                    url: p.canonical_url, html: p.body_html || '' });
     }
 
     if (String(body.action || '').startsWith('serp-')) {

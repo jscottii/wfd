@@ -1,7 +1,6 @@
 /**
  * Planner.gs — "I'm ready for a new week":
- *   - lists the newest weekly plans from the bare minimum (barefoodtim.substack.com)
- *   - imports a week's recipes + shopping list into your recipe library
+ *   - turns a recipe you save into recipes + shopping items
  *   - the Week Plan: which recipe covers which meal, and how many people eat each day
  *
  * Quantities: each recipe makes "servings" portions. The week plan says how many
@@ -9,7 +8,6 @@
  * so a recipe is scaled by portions ÷ servings before the shopping list is built.
  */
 
-var BM_SITE = 'https://barefoodtim.substack.com';
 var PLAN_SHEET = 'Week Plan';
 var PLAN_HEADERS = ['Day', 'People', 'Breakfast', 'Lunch', 'Dinner', 'Snack'];
 var PLAN_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -46,7 +44,7 @@ function decodeHtml_(s) {
     .replace(/[‘’]/g, "'").replace(/\s+/g, ' ').trim();
 }
 
-/** Ordered text blocks (headings, paragraphs, list items) from Substack post HTML. */
+/** Ordered text blocks (headings, paragraphs, list items). */
 function htmlBlocks_(html) {
   var out = [], re = /<(h[1-6]|p|li)\b[^>]*>([\s\S]*?)<\/\1>/gi, m;
   while ((m = re.exec(String(html || '')))) {
@@ -136,71 +134,6 @@ function simTitle_(a, b) {
  * Parse one "A Full Week of Meals + A Shopping List" post.
  * Returns { lineup:[{when,title}], shopping:[{section,line}], pantry:[], recipes:[{title,when,yieldText,servings,freeze,fridge,ing,steps,tip}] }
  */
-function parseBareMinimum(html) {
-  var b = htmlBlocks_(html), out = { lineup: [], shopping: [], pantry: [], recipes: [] };
-  var isHead = function (x) { return /^h[1-6]$/.test(x.tag); };
-  for (var i = 0; i < b.length; i++) {
-    if (isHead(b[i]) && /lineup/i.test(b[i].text)) {
-      for (var j = i + 1; j < b.length && !isHead(b[j]); j++) {
-        if (b[j].tag !== 'li') continue;
-        var lm = b[j].text.match(/^(.+?)\s*[-–—:]\s+(.+)$/);
-        if (lm) out.lineup.push({ when: lm[1].trim(), title: lm[2].trim() });
-      }
-      break;
-    }
-  }
-  for (i = 0; i < b.length; i++) {
-    if (!(isHead(b[i]) && /shopping list/i.test(b[i].text))) continue;
-    var section = '', level = b[i].tag;
-    for (j = i + 1; j < b.length; j++) {
-      var x = b[j];
-      if (isHead(x)) {
-        if (x.tag <= level || /cost|game plan|cook day|timeline|before you|storage|how it all/i.test(x.text)) break;
-        section = x.text; continue;
-      }
-      if (x.tag !== 'li' || !section) continue;
-      if (/pantry/i.test(section)) out.pantry.push(x.text);
-      else out.shopping.push({ section: section, line: x.text });
-    }
-    break;
-  }
-  for (i = 0; i < b.length; i++) {
-    if (!isHead(b[i])) continue;
-    var y = -1;
-    for (j = i + 1; j < Math.min(b.length, i + 8) && !isHead(b[j]); j++) if (/^yield$/i.test(b[j].text)) { y = j; break; }
-    if (y < 0) continue;
-    var r = { title: b[i].text, when: '', yieldText: '', servings: 0, freeze: '', fridge: '', ing: [], steps: [], tip: '' };
-    if (b[i + 1] && b[i + 1].tag === 'p' && i + 1 < y) r.tip = b[i + 1].text;
-    var mode = '';
-    for (j = y; j < b.length && !isHead(b[j]); j++) {
-      var t = b[j].text, p = b[j].tag === 'p';
-      if (p && /^yield$/i.test(t)) { r.yieldText = (b[j + 1] || {}).text || ''; j++; continue; }
-      if (p && /^freezer$/i.test(t)) { r.freeze = (b[j + 1] || {}).text || ''; j++; continue; }
-      if (p && /^active and total$/i.test(t)) { j++; continue; }
-      if (p && /^ingredients$/i.test(t)) { mode = 'ing'; continue; }
-      if (p && /^(method|directions|instructions)$/i.test(t)) { mode = 'steps'; continue; }
-      if (p && /^storage/i.test(t)) { mode = 'store'; continue; }
-      if (mode === 'ing') r.ing.push(p ? t.replace(/:?$/, ':') : t);
-      else if (mode === 'steps' && !p) r.steps.push(t);
-      else if (mode === 'store' && !p) {
-        if (/^store\b/i.test(t)) r.fridge = t.replace(/^store\s*[-–—:]\s*/i, '');
-        else r.steps.push(t);
-      }
-    }
-    r.servings = servingsOf_(r.yieldText);
-    var best = null;
-    out.lineup.forEach(function (l, li) { var s = simTitle_(l.title, r.title); if (s >= 0.5 && (!best || s > best.s)) best = { s: s, when: l.when, li: li }; });
-    r.when = best ? best.when : ''; r._li = best ? best.li : -1;
-    if (r.ing.length) out.recipes.push(r);
-    i = j - 1;
-  }
-  // recipes whose title didn't match the lineup take the leftover lineup entries in order
-  var taken = {}; out.recipes.forEach(function (r) { if (r._li >= 0) taken[r._li] = 1; });
-  var spare = out.lineup.map(function (l, li) { return li; }).filter(function (li) { return !taken[li]; });
-  out.recipes.forEach(function (r) { if (!r.when) r.when = spare.length ? out.lineup[spare.shift()].when : 'Lunch/Dinner'; delete r._li; });
-  return out;
-}
-
 /** Category for an imported shopping-list section. */
 function catOf_(section) {
   var s = String(section).toLowerCase();
@@ -393,31 +326,4 @@ function scalePrices(prices, items, need, stores, costcoMode) {
 
 function slug_(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item'; }
 
-/**
- * The cook-day guide from a post: "Before You Start" and "Order of Operations"
- * (clock-time timeline, where it all goes, what to freeze, swaps, leftovers).
- * Returns { sections: [{ title, kind: 'timeline'|'list', items: [{ time, label, text }] }] }
- */
-function parsePrepGuide(html) {
-  var b = htmlBlocks_(html), sections = [], cur = null, inside = false, level = 'h9';
-  var isHead = function (x) { return /^h[1-6]$/.test(x.tag); };
-  for (var i = 0; i < b.length; i++) {
-    var x = b[i];
-    if (isHead(x)) {
-      if (/before you start|order of operations|game plan|cook day/i.test(x.text)) { inside = true; level = x.tag; cur = null; continue; }
-      if (inside && (x.tag <= level || /shopping list|lineup|other recipes|discussion|ready for more/i.test(x.text))) { inside = false; cur = null; continue; }
-      if (inside) { cur = { title: x.text, kind: /timeline|schedule/i.test(x.text) ? 'timeline' : 'list', items: [] }; sections.push(cur); }
-      continue;
-    }
-    if (!inside || (x.tag !== 'li' && x.tag !== 'p')) continue;
-    if (!cur) { cur = { title: 'Before you start', kind: 'list', items: [] }; sections.push(cur); }
-    var t = x.text.replace(/\s+/g, ' ').trim(), it = { time: '', label: '', text: t };
-    var tm = t.match(/^(\d{1,2}:\d{2}\s*(?:[ap]\.?m\.?)?)\s*[-–—:]\s*(.+)$/i);
-    if (tm) { it.time = tm[1].trim(); it.text = tm[2]; if (cur.kind !== 'timeline' && x.tag === 'li') cur.kind = 'timeline'; }
-    else { var lm = t.match(/^([^.!?]{2,48}?)\s+[-–—]\s+(.+)$/); if (lm && x.tag === 'li') { it.label = lm[1]; it.text = lm[2]; } }
-    cur.items.push(it);
-  }
-  return { sections: sections.filter(function (s) { return s.items.length; }) };
-}
-
-export { parsePrepGuide, parseBareMinimum, buildImport, neededUnits, planPortions, autoFillPlan, scalePrices, slug_, words_, PLAN_DAYS, PLAN_SLOTS };
+export { buildImport, neededUnits, planPortions, autoFillPlan, scalePrices, slug_, words_, PLAN_DAYS, PLAN_SLOTS };

@@ -12,7 +12,7 @@
 <ul>
 <li><b>Your account:</b> your email address and a password (stored only as a secure hash by our database provider, Supabase).</li>
 <li><b>Guests (no account):</b> if you choose <b>Continue without an account</b>, we create a private, temporary sign-in with no email or name attached. What you do as a guest is stored the same way as an account's data, but only that browser can reach it. <b>Guest data is deleted automatically 14 days after the guest started</b>, or when you leave guest mode. If you create an account before then, everything moves to your account and isn't deleted.</li>
-<li><b>Your household's data:</b> recipes, weekly plans, shopping items, prices you enter or that the app looks up, pantry items, purchase history and the results of receipts you check. When you scan barcodes to fill your pantry, the barcode number is looked up with Open Food Facts and saved with that pantry item, so a second scan of the same product updates it instead of adding another. If you take a photo of a receipt, a shelf or your fridge, WFD asks first, then sends that photo once to Anthropic's AI to read it. WFD doesn't store the photo, and Anthropic doesn't use it to train its models. If you say no, receipts are read on your device instead.</li>
+<li><b>Your household's data:</b> recipes, weekly plans, shopping items, prices you enter or that the app looks up, pantry items, purchase history and the results of receipts you check. When you scan barcodes to fill your pantry, the barcode number is looked up with Open Food Facts and saved with that pantry item, so a second scan of the same product updates it instead of adding another. When you take or choose a photo of a receipt, a shelf or your fridge, WFD may send that photo to Anthropic's AI, which reads what's in it. It's sent once, WFD doesn't store it, and Anthropic doesn't use it to train its models. Some receipts are read on your device instead. If you'd rather not send a photo, paste the receipt's text or scan barcodes instead.</li>
 <li><b>Settings:</b> your home address (used to plan shopping routes), store choices and preferences.</li>
 <li><b>Meal preferences:</b> diets, allergies and foods to avoid, used only to suggest and flag recipes for your household.</li>
 <li><b>Messages you send us:</b> what you write in Contact us, the app version, and the email you give if you want a reply.</li>
@@ -37,10 +37,9 @@
 <li><b>OpenStreetMap, Nominatim and OSRM</b> for maps, addresses and drive times. They receive the addresses and store locations being looked up, not your account.</li>
 <li><b>SerpApi</b> to find products when you send a list to Walmart. It receives the item names, not your account.</li>
 <li><b>Instacart, Walmart and Amazon</b> receive your shopping list when you tap their button, and you sign in with them directly. (Amazon links include our Associates tag, so we may earn a small commission on qualifying purchases.)</li>
-<li><b>Open Food Facts</b> for product names when you scan a barcode, and <b>Anthropic</b> (Claude) to read receipt, shelf and fridge photos when you say yes.</li>
+<li><b>Open Food Facts</b> for product names when you scan a barcode, and <b>Anthropic</b> (Claude) to read receipt, shelf and fridge photos you take or choose in WFD.</li>
 <li><b>TheMealDB</b> for recipe ideas and photos, and recipe websites when you save a recipe from a link.</li>
 <li><b>Google AdSense / AdMob</b> for ads in the free version, and <b>Stripe</b> for WFD Plus payments on the web.</li>
-<li><b>The Bare Minimum (Substack)</b> for public recipe posts.</li>
 <li><b>Gmail</b> sends password-reset codes.</li>
 </ul>
 
@@ -54,6 +53,6 @@
 <p>The app is not directed to children under 13 and we don't knowingly collect their data.</p>
 
 <h2>Contact</h2>
-<p>Questions or requests: use <b>Contact us</b> at the bottom of <b>More</b> in the app, the form on our <a href="support.html">support page</a>, or email <a href="mailto:support@wfdmeals.app">support@wfdmeals.app</a>.</p>
+<p>See also our <a href="terms.html">Terms of Use</a>. Questions or requests: use <b>Contact us</b> at the bottom of <b>More</b> in the app, the form on our <a href="support.html">support page</a>, or email <a href="mailto:support@wfdmeals.app">support@wfdmeals.app</a>.</p>
 <p style="margin-top:32px;color:#667085;font-size:14px">© 2026 WFD Meals</p>
 </body></html>

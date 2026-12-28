@@ -4,8 +4,8 @@ import { parseAdd } from './pantry.js';
 import { createClient } from '@supabase/supabase-js';
 import { SUPABASE_URL, SUPABASE_ANON_KEY, APP_URL } from './config.js';
 import { estimateFor, chainFactor } from './estimate.js';
-import { STORES_SEED, ITEMS_SEED, RECIPES, RECIPE_SERVINGS_SEED, RECIPE_ITEMS_SEED, HOME_DEFAULT, PANTRY_CHECK, SOURCE_URL, TIMELINE, STORAGE } from './seed.js';
-import { neededUnits, planPortions, parseBareMinimum, buildImport, parsePrepGuide, slug_ } from './planner.js';
+import { STORES_SEED, ITEMS_SEED, RECIPES, RECIPE_SERVINGS_SEED, RECIPE_ITEMS_SEED, HOME_DEFAULT, PANTRY_CHECK } from './seed.js';
+import { neededUnits, planPortions, buildImport, slug_ } from './planner.js';
 import { placeFor, useByFor, matchItem, pantryFits } from './pantry.js';
 import { NOT_FOUND_DAYS, RECEIPT_FRESH_DAYS } from './receipts.js';
 import { titleMatches_ } from './optimizer.js';
@@ -15,7 +15,7 @@ export const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persis
 export const DEFAULT_SETTINGS = {
   audience: 'household', units: 'imperial', storeRadius: 25, homeAddress: HOME_DEFAULT, mpg: 28, gasPrice: 5.6, timeValue: 5, stopMinutes: 12, maxStores: 3,
   costcoMember: false, costcoMode: 'pack', enabledStores: ['sbf', 'tj', 'tgt', 'costco'],
-  householdSize: 3, nearestStores: true, serpMonthlyLimit: 230, serpLocation: '', pantry: PANTRY_CHECK, sourceUrl: SOURCE_URL
+  householdSize: 3, nearestStores: true, serpMonthlyLimit: 230, serpLocation: '', pantry: PANTRY_CHECK, sourceUrl: ''
 };
 
 export const app = $state({ pantry: [],
@@ -303,7 +303,7 @@ export async function backfillImages() {
       const j = await fetch(`https://www.themealdb.com/api/json/v1/1/search.php?s=${encodeURIComponent(name)}`).then((x) => x.json());
       const hit = (j.meals || []).find((m) => m.strMeal.toLowerCase() === r.title.toLowerCase() || m.strMeal.toLowerCase() === name.toLowerCase());
       if (hit) img = hit.strMealThumb;
-      if (!img && r.source && !/substack|bareminimum/i.test(r.source)) {
+      if (!img && r.source) {
         const p = await callProxy({ action: 'recipe-url', url: r.source }).catch(() => null);
         const im = p?.recipes?.[0]?.image; img = (Array.isArray(im) ? im[0] : im)?.url || (Array.isArray(im) ? im[0] : im) || '';
         if (typeof img !== 'string') img = '';
@@ -378,7 +378,7 @@ async function seedHousehold() {
     const arr = Array.isArray(v);
     prices.push({ item_id: x[0], store_id: sid, price: arr ? v[0] : v, unit_needed: arr ? v[2] : null, matched: arr ? v[1] : null, source: 'estimate' });
   }));
-  const recipes = RECIPES.map((r) => fromRecipe({ ...r, active: true, servings: RECIPE_SERVINGS_SEED[r.id], items: RECIPE_ITEMS_SEED[r.id] || {}, source: SOURCE_URL }));
+  const recipes = RECIPES.map((r) => fromRecipe({ ...r, active: true, servings: RECIPE_SERVINGS_SEED[r.id], items: RECIPE_ITEMS_SEED[r.id] || {} }));
   for (const [t, rows] of [['stores', stores], ['items', items], ['prices', prices], ['recipes', recipes]]) {
     const { error } = await sb.from(t).insert(rows); if (error) fail(error);
   }
@@ -838,7 +838,7 @@ export async function deleteRecipe(id) {
   app.recipes = app.recipes.filter((r) => r.id !== id);
 }
 
-/* ---------------- the bare minimum ---------------- */
+/* ---------------- the server function ---------------- */
 export async function callProxy(body) {
   const { data, error } = await sb.functions.invoke('proxy', { body });
   if (error) {
@@ -850,34 +850,6 @@ export async function callProxy(body) {
   if (data?.error) throw new Error(data.error);
   return data;
 }
-export async function listBareMinimum() {
-  const { posts } = await callProxy({ action: 'bm-archive' });
-  const imported = new Map();
-  app.recipes.forEach((r) => { if (r.source) { const s = r.source.split('/p/')[1]; if (s) (imported.get(s) || imported.set(s, []).get(s)).push(r.id); } });
-  return posts.filter((p) => /week of meals|meal plan|shopping list/i.test(p.title)).map((p) => ({ ...p, recipeIds: imported.get(p.slug) || null }));
-}
-
-/** Bring a week's recipes + shopping list into your library (switched off until you pick them). */
-export async function importBareMinimum(slug) {
-  const post = await callProxy({ action: 'bm-post', slug });
-  const parsed = parseBareMinimum(post.html);
-  if (!parsed.recipes.length) throw new Error(post.free ? "Couldn't find recipes in that post." : "That week is for paid subscribers, so its recipes can't be read here. Pick a free week.");
-  const built = buildImport(parsed, app.items.map((i) => ({ id: i.id, name: i.name, qty: i.qty, units: i.units })), 'bm' + String(post.date).slice(5).replace('-', ''));
-  const url = post.url || `https://barefoodtim.substack.com/p/${slug}`;
-  const newItems = built.items.filter((i) => i.isNew);
-  if (newItems.length) {
-    const rows = newItems.map((it) => ({ id: it.id, cat: it.cat, name: it.name, qty: it.qty || '1', q: it.q, must: it.must, units: it.units }));
-    const { error } = await sb.from('items').insert(rows); if (error) fail(error);
-    rows.forEach((r) => app.items.push(toItem(r)));
-  }
-  const recs = built.recipes.map((r) => fromRecipe({ ...r, active: false, source: url }));
-  const { error } = await sb.from('recipes').upsert(recs.map((r) => ({ household_id: app.household, ...r })));
-  if (error) fail(error);
-  recs.forEach((r) => { const v = toRecipe({ ...r, meal: r.meal }); const k = app.recipes.findIndex((x) => x.id === r.id); if (k >= 0) app.recipes[k] = v; else app.recipes.push(v); });
-  await keepGuide(url, post.title, post.html);
-  return { title: post.title, url, recipeIds: recs.map((r) => r.id), newItems: newItems.length, reused: built.items.length - newItems.length, pantry: parsed.pantry.join(', ') };
-}
-
 /** Save recipes found online (a recipe link or the recipe finder) into your library, switched off until you pick them. */
 export async function importRecipes(parsedList, prefix = 'web') {
   const out = [];
@@ -911,35 +883,10 @@ export async function importRecipeUrl(url) {
 }
 
 /* ---------------- cook-day (bulk prep) guide ---------------- */
-async function keepGuide(url, title, html) {
-  const g = parsePrepGuide(html);
-  if (!g.sections.length) return null;
-  const guide = { title, url, sections: g.sections, saved: today() };
-  await saveSettings({ prepGuides: { ...(app.settings.prepGuides || {}), [url]: guide } });
-  return guide;
-}
-const SEED_GUIDE = {
-  title: 'A Full Week of Meals + A Shopping List', url: SOURCE_URL,
-  sections: [
-    { title: 'Clock-Time Timeline', kind: 'timeline', items: TIMELINE.map(([time, text]) => ({ time, label: '', text })) },
-    { title: 'What to Freeze', kind: 'list', items: STORAGE.freeze.map((text) => ({ time: '', label: '', text })).concat(STORAGE.noFreeze.map((x) => ({ time: '', label: "Don't freeze", text: x }))) },
-    { title: 'Easy Swaps', kind: 'list', items: STORAGE.swaps.map(([label, text]) => ({ time: '', label, text })) },
-    { title: 'Use Up the Leftovers', kind: 'list', items: STORAGE.leftovers.map((text) => ({ time: '', label: '', text })) }
-  ]
-};
-/** The saved guide for a recipe source (the starter week has one built in). */
+/** A cook-day guide saved with a recipe source, if this household has one. */
 export function guideFor(url) {
   if (!url) return null;
-  return app.settings.prepGuides?.[url] || (url === SOURCE_URL ? SEED_GUIDE : null);
-}
-/** Fetch the guide for a week imported before guides were kept. */
-export async function loadGuide(url) {
-  const slug = String(url).split('/p/')[1]?.split(/[?#/]/)[0];
-  if (!slug) throw new Error('That recipe didn\'t come from a Bare Minimum post.');
-  const post = await callProxy({ action: 'bm-post', slug });
-  const g = await keepGuide(url, post.title, post.html);
-  if (!g) throw new Error(post.free ? 'That post has no cook-day plan.' : 'That week is for paid subscribers, so its plan can\'t be read here.');
-  return g;
+  return app.settings.prepGuides?.[url] || null;
 }
 /** Tick a cook-day step on or off (shared with the other phone). */
 /** Cook-day progress for a project cart (kept on the cart; running timers still live on the plan so the timer dock sees them). */

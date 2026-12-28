@@ -41,7 +41,7 @@ footer{border-top:1px solid var(--line);margin-top:40px;padding:22px 0 40px;font
 
 const nav = `<header class="top"><div class="wrap"><a class="brand" href="/"><img src="/icon.svg" alt="">WFD Meals</a>
 <nav><a class="hide" href="/recipes/">Recipes</a><a class="hide" href="/guides/">Guides</a><a class="hide" href="/about/">About</a><a class="btn sm" href="/#login">Open WFD</a></nav></div></header>`;
-const foot = `<footer><div class="wrap"><a href="/recipes/">Recipes</a><a href="/guides/">Guides</a><a href="/about/">About</a><a href="/privacy.html">Privacy</a><a href="/support.html">Help</a><a href="mailto:support@wfdmeals.app">support@wfdmeals.app</a>
+const foot = `<footer><div class="wrap"><a href="/recipes/">Recipes</a><a href="/guides/">Guides</a><a href="/about/">About</a><a href="/privacy.html">Privacy</a><a href="/terms.html">Terms</a><a href="/support.html">Help</a><a href="mailto:support@wfdmeals.app">support@wfdmeals.app</a>
 <p>© ${new Date().getFullYear()} WFD Meals. Nutrition is estimated from the ingredients and isn't medical advice.</p></div></footer>`;
 
 /** An AdSense ad (only on content pages, never next to buttons). */
@@ -151,7 +151,7 @@ export function publicFiles({ site, ads }) {
 <h2>The recipes and guides</h2><p>The recipes and guides on this site are written for WFD. Nutrition is estimated from the ingredients. Use it as a rough guide. It isn't medical advice.</p>
 <h2>Contact</h2><p>Questions, bugs or ideas: email <a href="mailto:support@wfdmeals.app">support@wfdmeals.app</a> or use <a href="/support.html">the help page</a>. See our <a href="/privacy.html">privacy policy</a> for what we store and how to delete it.</p>
 ${tryBox('Plan the week, shop it in the fewest, cheapest stops, and cook it all at once.')}` })]);
-  const urls = ['', 'recipes/', 'guides/', 'about/', 'privacy.html', 'support.html', ...RECIPES.map((r) => `recipes/${r.slug}/`), ...GUIDES.map((g) => `guides/${g.slug}/`)];
+  const urls = ['', 'recipes/', 'guides/', 'about/', 'privacy.html', 'terms.html', 'support.html', ...RECIPES.map((r) => `recipes/${r.slug}/`), ...GUIDES.map((g) => `guides/${g.slug}/`)];
   files.push(['sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${site}${u}</loc></url>`).join('\n')}\n</urlset>\n`]);
   files.push(['robots.txt', `User-agent: *\nAllow: /\nSitemap: ${site}sitemap.xml\n`]);
   return files;

@@ -5,8 +5,9 @@ Versions are MAJOR.MINOR.PATCH:
 - **MINOR** (1.x.0) — new features.
 - **MAJOR** (x.0.0) — big milestones (e.g. the app-store launch, a redesign).
 
-## 1.49.1 - Dec 28, 2026
-- WFD asks before the first receipt, shelf or fridge photo goes to the photo reader. If you say no to a receipt photo, your phone reads it instead. The privacy policy now explains this too.
+## 1.50.0 - Dec 28, 2026
+- New households start with five recipes written for WFD: overnight oats, chicken fajitas, turkey chili, lemon-garlic salmon and baked ziti. Your saved recipes aren't touched.
+- There's a Terms of Use page, linked at the bottom of every screen. It and the privacy policy explain that receipt, shelf and fridge photos may be read by Anthropic's AI.
 - On the full-screen cooking view, the recipe no longer shows through between the Back and Next buttons and a running timer.
 
 ## 1.49.0 - Dec 1, 2026
