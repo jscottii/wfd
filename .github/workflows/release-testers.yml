@@ -25,7 +25,7 @@ jobs:
           exit $bad
   ios:
     needs: apple-key
-    runs-on: macos-15-intel   # Apple-chip Macs often have no free machines; Intel ones build the same app
+    runs-on: macos-26
     defaults: { run: { working-directory: app, shell: bash } }
     env:
       HAS_SECRETS: "${{ secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' && secrets.ASC_KEY_P8 != '' }}"
