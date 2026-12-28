@@ -9,7 +9,22 @@ on:
       notes: { description: 'What changed (shown to testers)', required: false, default: 'New test build' }
       real_ads: { description: 'Real ads (only for the build you send to App Review)', required: false, type: boolean, default: false }
 jobs:
+  # Checks the three Apple secrets look right before using a Mac. Says what's wrong, never prints a value.
+  apple-key:
+    runs-on: ubuntu-latest
+    env: { ID: "${{ secrets.ASC_KEY_ID }}", ISSUER: "${{ secrets.ASC_ISSUER_ID }}", P8: "${{ secrets.ASC_KEY_P8 }}" }
+    steps:
+      - name: Check the Apple secrets
+        run: |
+          [ -z "$ID$ISSUER$P8" ] && { echo "No Apple secrets yet: iPhone build will be skipped."; exit 0; }
+          bad=0; no() { echo "::error::$1"; bad=1; }
+          id=$(printf '%s' "$ID" | tr -d '[:space:]'); iss=$(printf '%s' "$ISSUER" | tr -d '[:space:]')
+          [[ "$id" =~ ^[A-Za-z0-9]{8,14}$ ]] && echo "ASC_KEY_ID looks right" || no "ASC_KEY_ID should be the short Key ID (about 10 letters and numbers). It's ${#id} characters$([[ $id == */* ]] && echo ' and has a slash')$([[ $ID == *PRIVATE* ]] && echo ' and looks like the private key')."
+          [[ "$iss" =~ ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$ ]] && echo "ASC_ISSUER_ID looks right" || no "ASC_ISSUER_ID should be the long ID with four dashes at the top of the Team Keys page. It's ${#iss} characters."
+          if printf '%s\n' "$P8" | openssl pkey -noout 2>/dev/null; then echo "ASC_KEY_P8 looks right"; else no "ASC_KEY_P8 should be the whole .p8 file, including the BEGIN and END lines. It's ${#P8} characters."; fi
+          exit $bad
   ios:
+    needs: apple-key
     runs-on: macos-15
     defaults: { run: { working-directory: app, shell: bash } }
     env:
@@ -33,11 +48,12 @@ jobs:
         run: (gem list -i xcodeproj >/dev/null || sudo gem install xcodeproj --no-document) && ruby scripts/add-live-activity.rb
       - name: App Store Connect key
         if: env.HAS_SECRETS == 'true'
-        env: { ASC_KEY_P8: "${{ secrets.ASC_KEY_P8 }}" }
+        env: { ID: "${{ secrets.ASC_KEY_ID }}", ISSUER: "${{ secrets.ASC_ISSUER_ID }}", P8: "${{ secrets.ASC_KEY_P8 }}" }
         run: |
-          mkdir -p ~/private_keys
-          printf '%s\n' "$ASC_KEY_P8" > ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8
-          openssl pkey -in ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 -noout || { echo "::error::ASC_KEY_P8 isn't a complete key. Paste the whole .p8 file, including the BEGIN and END lines."; exit 1; }
+          id=$(printf '%s' "$ID" | tr -d '[:space:]'); iss=$(printf '%s' "$ISSUER" | tr -d '[:space:]')
+          mkdir -p ~/private_keys && printf '%s\n' "$P8" > ~/private_keys/asc.p8 && chmod 600 ~/private_keys/asc.p8
+          echo "::add-mask::$id"; echo "::add-mask::$iss"
+          { echo "KEY_ID=$id"; echo "KEY_ISSUER=$iss"; } >> "$GITHUB_ENV"
       # Archived unsigned on purpose: signing here would need a development profile, which needs a registered iPhone.
       # The export step below signs it for the App Store with Apple's cloud-managed certificate (needs an Admin API key).
       - name: Archive
@@ -62,8 +78,8 @@ jobs:
           PLIST
           xcodebuild -exportArchive -archivePath $RUNNER_TEMP/WFD.xcarchive -exportOptionsPlist $RUNNER_TEMP/export.plist \
             -exportPath $RUNNER_TEMP/out -allowProvisioningUpdates \
-            -authenticationKeyPath ~/private_keys/AuthKey_${{ secrets.ASC_KEY_ID }}.p8 \
-            -authenticationKeyID ${{ secrets.ASC_KEY_ID }} -authenticationKeyIssuerID ${{ secrets.ASC_ISSUER_ID }} | tail -30
+            -authenticationKeyPath ~/private_keys/asc.p8 \
+            -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$KEY_ISSUER" | tail -30
       - name: Skipped
         if: env.HAS_SECRETS != 'true'
         run: echo "iOS skipped — add the Apple secrets from STORE_SETUP.md"
