@@ -6,12 +6,11 @@ Everything below is a one-time setup. After it, a new test build is: **GitHub �
 1. Join the **Apple Developer Program** ($99/year) at developer.apple.com/programs with your Apple ID.
 2. In **App Store Connect → Apps → +**, create the app: name *WFD Meals*, bundle ID **app.wfdmeals**, SKU `wfdmeals`.
 3. **App Store Connect → Users and Access → Integrations → App Store Connect API → +**: create a **team key** with **Admin** access (App Manager keys can't sign App Store builds from GitHub). Download the `.p8` file (you only get one chance). Note the **Key ID** and **Issuer ID**.
-4. Find your **Team ID** at developer.apple.com → Membership details.
+4. The **Team ID** is already in the workflow file (it isn't a secret).
 5. In GitHub → **jscottii/wfd → Settings → Secrets and variables → Actions**, add:
    - `ASC_KEY_ID` — the Key ID
    - `ASC_ISSUER_ID` — the Issuer ID
-   - `ASC_KEY_P8_BASE64` — the .p8 file, base64-encoded (Mac: `base64 -i AuthKey_XXXX.p8 | pbcopy`)
-   - `APPLE_TEAM_ID` — the Team ID
+   - `ASC_KEY_P8` — the whole text of the .p8 file, including the BEGIN and END lines
 6. Run the workflow. It also builds the **Lock Screen / Apple Watch cook-day card** (the `LiveActivity` widget, bundle ID `app.wfdmeals.LiveActivity`); Apple registers that ID for you on the first run. About 15 minutes after it finishes, the build appears in **TestFlight**. Add yourself (and up to 100 people on your team) as **internal testers**; they install the TestFlight app and get an invite.
 7. For testers outside your team (**external testing**), fill in the test info and submit the build for Beta App Review (usually a day).
 
