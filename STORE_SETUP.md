@@ -4,20 +4,20 @@ Everything below is a one-time setup. After it, a new test build is: **GitHub �
 
 ## iPhone (TestFlight)
 1. Join the **Apple Developer Program** ($99/year) at developer.apple.com/programs with your Apple ID.
-2. In **App Store Connect → Apps → +**, create the app: name *WFD — What's for Dinner*, bundle ID **com.jscottii.wfd**, SKU `wfd`.
-3. **App Store Connect → Users and Access → Integrations → App Store Connect API → +**: create a key with **App Manager** access. Download the `.p8` file (you only get one chance). Note the **Key ID** and **Issuer ID**.
+2. In **App Store Connect → Apps → +**, create the app: name *WFD Meals*, bundle ID **app.wfdmeals**, SKU `wfdmeals`.
+3. **App Store Connect → Users and Access → Integrations → App Store Connect API → +**: create a **team key** with **Admin** access (App Manager keys can't sign App Store builds from GitHub). Download the `.p8` file (you only get one chance). Note the **Key ID** and **Issuer ID**.
 4. Find your **Team ID** at developer.apple.com → Membership details.
 5. In GitHub → **jscottii/wfd → Settings → Secrets and variables → Actions**, add:
    - `ASC_KEY_ID` — the Key ID
    - `ASC_ISSUER_ID` — the Issuer ID
    - `ASC_KEY_P8_BASE64` — the .p8 file, base64-encoded (Mac: `base64 -i AuthKey_XXXX.p8 | pbcopy`)
    - `APPLE_TEAM_ID` — the Team ID
-6. Run the workflow. It also builds the **Lock Screen / Apple Watch cook-day card** (the `LiveActivity` widget, bundle ID `com.jscottii.wfd.LiveActivity`); Apple registers that ID for you on the first run. About 15 minutes after it finishes, the build appears in **TestFlight**. Add yourself (and up to 100 people on your team) as **internal testers**; they install the TestFlight app and get an invite.
+6. Run the workflow. It also builds the **Lock Screen / Apple Watch cook-day card** (the `LiveActivity` widget, bundle ID `app.wfdmeals.LiveActivity`); Apple registers that ID for you on the first run. About 15 minutes after it finishes, the build appears in **TestFlight**. Add yourself (and up to 100 people on your team) as **internal testers**; they install the TestFlight app and get an invite.
 7. For testers outside your team (**external testing**), fill in the test info and submit the build for Beta App Review (usually a day).
 
 ## Android (Google Play internal testing)
 1. Create a **Google Play Console** developer account ($25 once) at play.google.com/console. New personal accounts must run a **closed test with at least 12 testers for 14 days** before the app can go public; internal testing has no such wait.
-2. **Create app**: *WFD — What's for Dinner*, app, free.
+2. **Create app**: *WFD Meals*, app, free.
 3. Make an **upload key** (once, keep it safe — it's how Google knows updates are yours):
    `keytool -genkeypair -v -keystore upload.jks -alias wfd -keyalg RSA -keysize 2048 -validity 10000`
 4. Add GitHub secrets: `ANDROID_KEYSTORE_BASE64` (`base64 -i upload.jks`), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`wfd`), `ANDROID_KEY_PASSWORD`.
@@ -26,8 +26,8 @@ Everything below is a one-time setup. After it, a new test build is: **GitHub �
 7. In **Internal testing → Testers**, add an email list; send testers the opt-in link.
 
 ## Store listing (needed before either store goes public)
-- Privacy policy: https://jscottii.github.io/wfd/privacy.html · Support: https://jscottii.github.io/wfd/support.html
-- Screenshots (iPhone 6.7" and 6.5"; Android phone), a 1024×1024 icon (already in `app/resources`), a short and full description.
+- Privacy policy: https://wfdmeals.app/privacy.html · Support: https://wfdmeals.app/support.html
+- Screenshots (iPhone 6.9", iPad 13"; Android phone), a 1024×1024 icon (already in `app/resources`), a short and full description.
 - Data-safety / privacy answers: email (account), recipes/plans/pantry (app function), approximate location (store search, not tracked). If ads are switched on: device ID for advertising, and Apple's tracking prompt.
 - Account deletion is in the app (More → Settings → Delete account), which both stores require.
 
@@ -42,7 +42,7 @@ Nothing below changes until the IDs are filled in. The app code is ready for eac
 5. AdSense also needs an `ads.txt` file at the site root. Claude adds it from your publisher ID.
 
 ### Phone-app ads — Google AdMob
-1. Sign up at admob.google.com (same Google account is fine). **Apps → Add app** twice: iOS (*WFD*, link it once it's on the App Store) and Android (`com.jscottii.wfd`).
+1. Sign up at admob.google.com (same Google account is fine). **Apps → Add app** twice: iOS (*WFD*, link it once it's on the App Store) and Android (`app.wfdmeals`).
 2. For each app, make one **Banner** ad unit.
 3. Give Claude the two **app IDs** (ca-app-pub-…~…) and two **banner unit IDs** (ca-app-pub-…/…). They go in `Info.plist`, `AndroidManifest.xml` and `config.js`. Until then the phone app shows Google's **test ads**, which earn nothing and are safe to tap.
 4. AdMob → **Privacy & messaging**: create a **GDPR** message (needed for EU/UK users; the app shows it automatically) and an **IDFA explainer** for iPhone.

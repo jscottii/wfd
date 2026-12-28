@@ -16,7 +16,7 @@ end
 team = app.build_configurations.first.build_settings['DEVELOPMENT_TEAM']
 ext.build_configurations.each do |c|
   s = c.build_settings
-  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.jscottii.wfd.LiveActivity'
+  s['PRODUCT_BUNDLE_IDENTIFIER'] = 'app.wfdmeals.LiveActivity'
   s['PRODUCT_NAME'] = '$(TARGET_NAME)'
   s['INFOPLIST_FILE'] = '../LiveActivity/Info.plist'
   s['GENERATE_INFOPLIST_FILE'] = 'YES'

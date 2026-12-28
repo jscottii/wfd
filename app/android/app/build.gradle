@@ -4,7 +4,7 @@ android {
     namespace = "com.jscottii.wfd"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.jscottii.wfd"
+        applicationId "app.wfdmeals"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode((project.findProperty("versionCode") ?: "1") as int)
